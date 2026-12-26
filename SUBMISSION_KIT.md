@@ -59,8 +59,8 @@
 >
 > Stack: **Flutter Web + Serverpod 4 + PostgreSQL + Serverpod Cloud** (100% Dart end-to-end!)
 >
-> Live demo: <LIVE_URL>
-> Source code: <GITHUB_URL>
+> Live demo: https://saathicare-nikita.serverpod.space/
+> Source code: https://github.com/nikitatripathi10/saathicare
 >
 > *(Note: Prototype using dummy data only — no logins, payments, maps, or medical records.)*
 >
@@ -69,14 +69,16 @@
 ---
 
 ## 4. Final Submission Checklist
-- [ ] `gh auth login --web` completed & public repo `saathicare` created
-- [ ] Voucher redeemed at `console.serverpod.dev` & `scloud auth login` completed
-- [ ] `scloud launch` done for project ID `saathicare-nikita`
-- [ ] Final `scloud deploy` succeeded with **green success status**
+- [x] `gh auth login --web` completed & public repo `saathicare` created
+- [x] Voucher redeemed / account ready & `scloud auth login` completed
+- [x] Serverpod Cloud project `saathicare-nikita` created, linked, and deployed
+- [x] Live deployment succeeded (**1/1 ready — Running**)
+- [x] Live HTTPS API & web smoke test passed (create, privacy shield, double-accept block, skip block, full lifecycle, all timestamps)
 - [ ] Screenshot taken of the green deployment status in Serverpod Cloud Console
 - [ ] Live URL tested on **both laptop (two windows)** AND **phone**
-- [ ] Secret scan passed (`config/passwords.yaml` never committed!)
-- [ ] Final code pushed to GitHub (`main`)
-- [ ] Live URL & GitHub URL added to `README.md` and LinkedIn post
+- [x] Secret scan passed (`config/passwords.yaml` never committed!)
+- [x] Final code pushed to GitHub (`main`)
+- [x] Live URL & GitHub URL added to `README.md` and LinkedIn post
 - [ ] Screenshots added to `README.md`
 - [ ] Submission form submitted before the hackathon cutoff!
+

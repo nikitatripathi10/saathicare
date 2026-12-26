@@ -7,8 +7,9 @@ SaathiCare is a full-stack hospital companion booking and live visit-tracking pr
 > **Prototype notice:** Do not enter real patient or medical details. Dummy data only. No logins, payments, maps, or medical records.
 
 ## Live Demo
-- **Live URL (Serverpod Cloud):** *Pending first `scloud launch` (`saathicare-nikita`)*
-- **GitHub Repository:** *Pending `gh repo create saathicare`*
+- **Live URL (Serverpod Cloud):** https://saathicare-nikita.serverpod.space/
+- **API URL:** https://saathicare-nikita.api.serverpod.space/
+- **GitHub Repository:** https://github.com/nikitatripathi10/saathicare
 
 ## Screenshots
 *(Add screenshots after final deploy: Home, Booking Form, Success / Copy Code, Live Track Timeline, Helper Dashboard, and Serverpod Cloud green deploy status.)*
@@ -95,3 +96,4 @@ flutter test
 
 ## Plain-English Project Guide
 See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for a beginner-friendly walkthrough of how every part works.
+

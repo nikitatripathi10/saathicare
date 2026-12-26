@@ -95,8 +95,9 @@ Every screen handles **loading, empty, error, and success** states, plus a persi
 - [x] Built backend models, privacy DTOs, validation, atomic accept/advance, streaming & `bookings` DB migration
 - [x] Passed 13/13 backend tests & `dart analyze` (`No issues found!`)
 - [x] Built all 5 responsive Flutter Web screens (`flutter analyze` -> `No issues found!`)
-- [ ] Run final Flutter widget test & commit working app
-- [ ] Push to GitHub public repo `saathicare` (waiting on `gh auth login`)
-- [ ] Launch & deploy to Serverpod Cloud `saathicare-nikita` (waiting on voucher + `scloud auth login`)
-- [ ] Two-window live test & phone test
-- [ ] Update README with live link + screenshots & submit!
+- [x] Run final Flutter widget test & commit working app
+- [x] Push to GitHub public repo `saathicare` (https://github.com/nikitatripathi10/saathicare)
+- [x] Create, link & deploy live to Serverpod Cloud `saathicare-nikita` (https://saathicare-nikita.serverpod.space/)
+- [x] Verify live HTTPS API & web app end-to-end (privacy shield, double-accept block, skip block, timestamps)
+- [ ] Two-window browser test & phone test by Nikita
+- [ ] Screenshot green deploy status in Serverpod Cloud Console, add screenshots to README & submit!
