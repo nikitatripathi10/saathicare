@@ -1,0 +1,34 @@
+### A full hospital companion booking record stored in PostgreSQL.
+### Only returned to the family (via create or getByCode / watchBooking).
+### Never returned directly by helper-facing endpoints.
+class: Booking
+table: booking
+fields:
+  ### Hard-to-guess unique tracking code shown only to the family (e.g. SC-7K4M-9P2X).
+  code: String, unique
+  ### Patient's first name only (prototype — dummy data only).
+  patientFirstName: String
+  ### Hospital name where accompaniment is needed.
+  hospital: String
+  ### Scheduled date and time for the hospital visit (stored in UTC).
+  visitAt: DateTime
+  ### Type of assistance requested (e.g. Wheelchair assistance, OPD queue guide).
+  helpNeeded: String
+  ### Optional short non-medical note (e.g. meeting gate or landmark).
+  note: String?
+  ### Name of the helper who accepted this booking.
+  helperName: String?
+  ### Current lifecycle status.
+  status: BookingStatus, default=requested
+  ### Timestamps recorded for each lifecycle step.
+  createdAt: DateTime
+  acceptedAt: DateTime?
+  reachedAt: DateTime?
+  inQueueAt: DateTime?
+  withDoctorAt: DateTime?
+  doneAt: DateTime?
+  updatedAt: DateTime
+indexes:
+  booking_status_visit_idx:
+    fields: status, visitAt
+

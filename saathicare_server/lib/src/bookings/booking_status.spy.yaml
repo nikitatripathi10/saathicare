@@ -1,0 +1,12 @@
+### Ordered lifecycle statuses for a SaathiCare hospital companion booking.
+### Transitions are strictly forward-only with no skipping allowed:
+### requested -> accepted -> reached -> inQueue -> withDoctor -> done
+enum: BookingStatus
+values:
+  - requested
+  - accepted
+  - reached
+  - inQueue
+  - withDoctor
+  - done
+

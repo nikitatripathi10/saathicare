@@ -1,0 +1,6 @@
+### Friendly domain error thrown by BookingEndpoint for expected failures.
+exception: BookingException
+fields:
+  message: String
+  errorCode: String
+

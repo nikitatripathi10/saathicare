@@ -1,0 +1,9 @@
+### Input payload submitted by a family to create a new booking.
+class: CreateBookingRequest
+fields:
+  patientFirstName: String
+  hospital: String
+  visitAt: DateTime
+  helpNeeded: String
+  note: String?
+

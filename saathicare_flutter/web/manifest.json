@@ -1,11 +1,11 @@
 {
-    "name": "saathicare",
-    "short_name": "saathicare",
+    "name": "SaathiCare — Hospital Companion",
+    "short_name": "SaathiCare",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6FAFA",
+    "theme_color": "#0F766E",
+    "description": "Book a hospital companion for your parents and follow every step live.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

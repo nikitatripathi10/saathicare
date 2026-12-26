@@ -1,15 +1,21 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility that Flutter provides. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-// import 'package:flutter/material.dart';
-// import 'package:flutter_test/flutter_test.dart';
-//
-// import 'package:saathicare/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saathicare/main.dart';
 
 void main() {
-  // Add your app tests here
+  testWidgets('Home screen displays headline, CTAs, and prototype banner', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SaathiCareApp());
+    // ConnectionBadge uses a gentle continuous pulse, so pump fixed frames.
+    await tester.pump(const Duration(milliseconds: 700));
+
+    expect(find.text("Your parents don't have to go alone"), findsOneWidget);
+    expect(find.text('Book a helper'), findsOneWidget);
+    expect(find.text('Track a visit'), findsOneWidget);
+    expect(find.text('How it works'), findsOneWidget);
+    expect(
+      find.text('Prototype: do not enter real details — dummy data only.'),
+      findsOneWidget,
+    );
+  });
 }

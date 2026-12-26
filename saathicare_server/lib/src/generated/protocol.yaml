@@ -1,2 +1,11 @@
+booking:
+  - create:
+  - getByCode:
+  - listOpen:
+  - getHelperJob:
+  - accept:
+  - advance:
+  - watchBooking:
+  - watchOpenBookings:
 greeting:
   - hello:

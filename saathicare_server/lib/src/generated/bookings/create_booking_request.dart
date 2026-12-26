@@ -1,0 +1,132 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:serverpod/serverpod.dart' as _is;
+
+/// Input payload submitted by a family to create a new booking.
+abstract class CreateBookingRequest
+    implements _is.SerializableModel, _is.ProtocolSerialization {
+  CreateBookingRequest._({
+    required this.patientFirstName,
+    required this.hospital,
+    required this.visitAt,
+    required this.helpNeeded,
+    this.note,
+  });
+
+  factory CreateBookingRequest({
+    required String patientFirstName,
+    required String hospital,
+    required DateTime visitAt,
+    required String helpNeeded,
+    String? note,
+  }) = _CreateBookingRequestImpl;
+
+  factory CreateBookingRequest.fromJson(
+    Map<String, dynamic> jsonSerialization,
+  ) {
+    return CreateBookingRequest(
+      patientFirstName: jsonSerialization['patientFirstName'] as String,
+      hospital: jsonSerialization['hospital'] as String,
+      visitAt: _is.DateTimeJsonExtension.fromJson(jsonSerialization['visitAt']),
+      helpNeeded: jsonSerialization['helpNeeded'] as String,
+      note: jsonSerialization['note'] as String?,
+    );
+  }
+
+  String patientFirstName;
+
+  String hospital;
+
+  DateTime visitAt;
+
+  String helpNeeded;
+
+  String? note;
+
+  /// Returns a shallow copy of this [CreateBookingRequest]
+  /// with some or all fields replaced by the given arguments.
+  @_is.useResult
+  CreateBookingRequest copyWith({
+    String? patientFirstName,
+    String? hospital,
+    DateTime? visitAt,
+    String? helpNeeded,
+    String? note,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'CreateBookingRequest',
+      'patientFirstName': patientFirstName,
+      'hospital': hospital,
+      'visitAt': visitAt.toJson(),
+      'helpNeeded': helpNeeded,
+      if (note != null) 'note': note,
+    };
+  }
+
+  @override
+  Map<String, dynamic> toJsonForProtocol() {
+    return {
+      '__className__': 'CreateBookingRequest',
+      'patientFirstName': patientFirstName,
+      'hospital': hospital,
+      'visitAt': visitAt.toJson(),
+      'helpNeeded': helpNeeded,
+      if (note != null) 'note': note,
+    };
+  }
+
+  @override
+  String toString() {
+    return _is.SerializationManager.encode(this);
+  }
+}
+
+class _Undefined {}
+
+class _CreateBookingRequestImpl extends CreateBookingRequest {
+  _CreateBookingRequestImpl({
+    required String patientFirstName,
+    required String hospital,
+    required DateTime visitAt,
+    required String helpNeeded,
+    String? note,
+  }) : super._(
+         patientFirstName: patientFirstName,
+         hospital: hospital,
+         visitAt: visitAt,
+         helpNeeded: helpNeeded,
+         note: note,
+       );
+
+  /// Returns a shallow copy of this [CreateBookingRequest]
+  /// with some or all fields replaced by the given arguments.
+  @_is.useResult
+  @override
+  CreateBookingRequest copyWith({
+    String? patientFirstName,
+    String? hospital,
+    DateTime? visitAt,
+    String? helpNeeded,
+    Object? note = _Undefined,
+  }) {
+    return CreateBookingRequest(
+      patientFirstName: patientFirstName ?? this.patientFirstName,
+      hospital: hospital ?? this.hospital,
+      visitAt: visitAt ?? this.visitAt,
+      helpNeeded: helpNeeded ?? this.helpNeeded,
+      note: note is String? ? note : this.note,
+    );
+  }
+}
