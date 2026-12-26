@@ -26,7 +26,7 @@ class SaathiCareApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SaathiCare — Hospital Companion',
+      title: 'SaathiCare — Hospital Companion Care',
       debugShowCheckedModeBanner: false,
       theme: buildSaathiTheme(),
       home: const _AppShell(),
@@ -114,48 +114,73 @@ class _AppShellState extends State<_AppShell> {
     return Scaffold(
       body: Column(
         children: [
-          const PrototypeBanner(),
+          // Clean elevated top navigation bar
           Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: SaathiColors.border)),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              border: const Border(
+                bottom: BorderSide(color: SaathiColors.border),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: SaathiColors.teal.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: SafeArea(
               bottom: false,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1080),
+                  constraints: const BoxConstraints(maxWidth: 1120),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
+                      horizontal: 20,
+                      vertical: 12,
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final isCompact = constraints.maxWidth < 540;
+                        final isCompact = constraints.maxWidth < 820;
                         return Row(
                           children: [
-                            SaathiBrandLogo(onTap: () => _go(_AppPage.home)),
+                            SaathiBrandLogo(
+                              onTap: () => _go(_AppPage.home),
+                              showSubtitle: !isCompact,
+                            ),
                             const Spacer(),
                             if (!isCompact) ...[
                               _NavLink(
-                                label: 'Book',
-                                selected:
-                                    _page == _AppPage.book ||
-                                    _page == _AppPage.success,
-                                onTap: () => _go(_AppPage.book),
+                                label: 'Home',
+                                selected: _page == _AppPage.home,
+                                onTap: () => _go(_AppPage.home),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 4),
                               _NavLink(
                                 label: 'Track',
                                 selected: _page == _AppPage.track,
                                 onTap: () => _go(_AppPage.track),
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 4),
                               _NavLink(
-                                label: 'Helper',
+                                label: 'Companions',
                                 selected: _page == _AppPage.helper,
                                 onTap: () => _go(_AppPage.helper),
+                              ),
+                              const SizedBox(width: 10),
+                              FilledButton(
+                                onPressed: () => _go(_AppPage.book),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 12,
+                                  ),
+                                  textStyle: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                child: const Text('Book a helper'),
                               ),
                             ] else ...[
                               IconButton(
@@ -167,7 +192,7 @@ class _AppShellState extends State<_AppShell> {
                                     : SaathiColors.inkMuted,
                               ),
                               IconButton(
-                                tooltip: 'Helper Dashboard',
+                                tooltip: 'Companion Dashboard',
                                 onPressed: () => _go(_AppPage.helper),
                                 icon: const Icon(
                                   Icons.health_and_safety_outlined,
@@ -189,20 +214,143 @@ class _AppShellState extends State<_AppShell> {
           Expanded(
             child: SingleChildScrollView(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
+                    duration: const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.025),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
                     child: _buildPage(),
                   ),
-                  const SizedBox(height: 24),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
-                    child: Text(
-                      'SaathiCare • Built with Flutter Web, Serverpod & PostgreSQL • Prototype demo (no real medical data)',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: SaathiColors.inkMuted.withValues(alpha: 0.8),
+                  const SizedBox(height: 36),
+                  // Polished platform footer
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: SaathiColors.border),
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 28,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1120),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final narrow = constraints.maxWidth < 900;
+                            const brand = Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Icon(
+                                  Icons.volunteer_activism_rounded,
+                                  color: SaathiColors.teal,
+                                  size: 20,
+                                ),
+                                Text(
+                                  'SaathiCare',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: SaathiColors.ink,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Text(
+                                  '• Trusted Hospital Companion Care',
+                                  style: TextStyle(
+                                    color: SaathiColors.inkMuted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            );
+                            final links = Wrap(
+                              spacing: 16,
+                              runSpacing: 8,
+                              alignment: narrow
+                                  ? WrapAlignment.center
+                                  : WrapAlignment.end,
+                              children: [
+                                _FooterLink(
+                                  label: 'Book a helper',
+                                  onTap: () => _go(_AppPage.book),
+                                ),
+                                _FooterLink(
+                                  label: 'Track a visit',
+                                  onTap: () => _go(_AppPage.track),
+                                ),
+                                _FooterLink(
+                                  label: 'Companion Dashboard',
+                                  onTap: () => _go(_AppPage.helper),
+                                ),
+                              ],
+                            );
+                            if (narrow) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  brand,
+                                  const SizedBox(height: 12),
+                                  links,
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    '© 2026 SaathiCare. All rights reserved.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: SaathiColors.inkMuted
+                                          .withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }
+                            return SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 20,
+                                runSpacing: 12,
+                                children: [
+                                  brand,
+                                  Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 18,
+                                    runSpacing: 8,
+                                    children: [
+                                      links,
+                                      Text(
+                                        '© 2026 SaathiCare',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: SaathiColors.inkMuted
+                                              .withValues(alpha: 0.75),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -244,6 +392,32 @@ class _NavLink extends StatelessWidget {
         ),
       ),
       child: Text(label),
+    );
+  }
+}
+
+class _FooterLink extends StatelessWidget {
+  const _FooterLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: SaathiColors.inkMuted,
+          ),
+        ),
+      ),
     );
   }
 }

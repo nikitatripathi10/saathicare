@@ -23,7 +23,7 @@ class BookingFormScreen extends StatefulWidget {
 }
 
 class _BookingFormScreenState extends State<BookingFormScreen> {
-  static const List<String> _dummyHospitals = [
+  static const List<String> _partnerHospitals = [
     'CityCare General Hospital',
     'Lotus Multi-Speciality Hospital',
     'Sunrise Heart Institute',
@@ -54,17 +54,6 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     _helpCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
-  }
-
-  void _fillDummyExample() {
-    setState(() {
-      _nameCtrl.text = 'Asha';
-      _hospitalCtrl.text = _dummyHospitals.first;
-      _helpCtrl.text = _helpOptions.first;
-      _noteCtrl.text = 'Meet near Gate 2 reception (sample only)';
-      _visitDate = DateTime.now().add(const Duration(hours: 2));
-      _errorMessage = null;
-    });
   }
 
   Future<void> _pickDate() async {
@@ -138,58 +127,38 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     final namePattern = RegExp(r"^[A-Za-z][A-Za-z\s'\-]{1,39}$");
 
     return ResponsiveContainer(
-      maxWidth: 680,
+      maxWidth: 700,
       child: GentleReveal(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                TextButton.icon(
-                  onPressed: widget.onBack,
-                  icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Home'),
-                ),
-                const Spacer(),
-                ActionChip(
-                  avatar: const Icon(
-                    Icons.auto_fix_high_rounded,
-                    size: 16,
-                    color: SaathiColors.tealDark,
-                  ),
-                  label: const Text(
-                    'Fill dummy sample',
-                    style: TextStyle(
-                      color: SaathiColors.tealDark,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                  backgroundColor: SaathiColors.tealLight,
-                  side: BorderSide.none,
-                  onPressed: _isSubmitting ? null : _fillDummyExample,
-                ),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: widget.onBack,
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: const Text('Back to Home'),
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             const Text(
               'Book a hospital companion',
               style: TextStyle(
-                fontSize: 28,
+                fontSize: 30,
                 fontWeight: FontWeight.w800,
                 color: SaathiColors.ink,
-                letterSpacing: -0.5,
+                letterSpacing: -0.6,
               ),
             ),
             const SizedBox(height: 6),
             const Text(
-              'Use sample details only. After submitting, you will get a private tracking code.',
+              'Share the visit details below. You will receive a private tracking code right away.',
               style: TextStyle(fontSize: 15, color: SaathiColors.inkMuted),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(26),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -206,7 +175,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         controller: _nameCtrl,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Patient first name (dummy)',
+                          labelText: 'Patient first name',
                           hintText: 'e.g. Asha or Ramesh',
                           prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
@@ -221,13 +190,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           return null;
                         },
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
                       TextFormField(
                         controller: _hospitalCtrl,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'Hospital name',
-                          hintText: 'Select below or type a sample hospital',
+                          hintText: 'Select a hospital below or type the name',
                           prefixIcon: Icon(Icons.local_hospital_outlined),
                         ),
                         validator: (value) {
@@ -242,12 +211,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: _dummyHospitals.map((hospital) {
+                        children: _partnerHospitals.map((hospital) {
                           final selected = _hospitalCtrl.text.trim() == hospital;
                           return ChoiceChip(
                             label: Text(
                               hospital.replaceAll(' Hospital', ''),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: 12.5),
                             ),
                             selected: selected,
                             selectedColor: SaathiColors.tealLight,
@@ -257,7 +226,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
                       const Text(
                         'Visit date & time',
                         style: TextStyle(
@@ -272,14 +241,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _isSubmitting ? null : _pickDate,
-                              icon: const Icon(Icons.calendar_today_rounded, size: 17),
+                              icon: const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 17,
+                              ),
                               label: Text(
                                 '${_visitDate.day}/${_visitDate.month}/${_visitDate.year}',
                               ),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: SaathiColors.border),
+                                side: const BorderSide(
+                                  color: SaathiColors.border,
+                                ),
                                 foregroundColor: SaathiColors.ink,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(vertical: 15),
                               ),
                             ),
                           ),
@@ -287,30 +261,35 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: _isSubmitting ? null : _pickTime,
-                              icon: const Icon(Icons.access_time_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.access_time_rounded,
+                                size: 18,
+                              ),
                               label: Text(formatClockTime(_visitDate.toUtc())),
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: SaathiColors.border),
+                                side: const BorderSide(
+                                  color: SaathiColors.border,
+                                ),
                                 foregroundColor: SaathiColors.ink,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(vertical: 15),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
                       TextFormField(
                         controller: _helpCtrl,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Help needed',
-                          hintText: 'Choose a chip below or type briefly',
+                          labelText: 'Assistance needed',
+                          hintText: 'Choose an option below or describe briefly',
                           prefixIcon: Icon(Icons.support_agent_rounded),
                         ),
                         validator: (value) {
                           final trimmed = (value ?? '').trim();
                           if (trimmed.length < 3) {
-                            return 'Describe the help needed (at least 3 characters).';
+                            return 'Describe the assistance needed (at least 3 characters).';
                           }
                           return null;
                         },
@@ -324,7 +303,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           return ChoiceChip(
                             label: Text(
                               option,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: 12.5),
                             ),
                             selected: selected,
                             selectedColor: SaathiColors.coralLight,
@@ -334,13 +313,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 22),
                       TextFormField(
                         controller: _noteCtrl,
                         maxLines: 3,
                         maxLength: 240,
                         decoration: const InputDecoration(
-                          labelText: 'Optional note (non-medical only)',
+                          labelText: 'Meeting point or note (optional)',
                           hintText: 'e.g. Meet near Gate 2 reception desk',
                           alignLabelWithHint: true,
                           prefixIcon: Padding(
@@ -349,7 +328,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       FilledButton.icon(
                         onPressed: _isSubmitting ? null : _submit,
                         icon: _isSubmitting
@@ -364,9 +343,30 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                             : const Icon(Icons.check_circle_outline_rounded),
                         label: Text(
                           _isSubmitting
-                              ? 'Creating request...'
+                              ? 'Confirming booking...'
                               : 'Confirm booking request',
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.shield_outlined,
+                            size: 15,
+                            color: SaathiColors.teal,
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Your tracking code and personal notes are never shown on the public companion feed.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: SaathiColors.inkMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -379,4 +379,3 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     );
   }
 }
-

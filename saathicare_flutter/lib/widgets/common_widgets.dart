@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
@@ -38,11 +40,11 @@ String statusSubtitle(BookingStatus status, {String? helperName}) {
       : 'Your companion';
   switch (status) {
     case BookingStatus.requested:
-      return 'Waiting for an available hospital companion to accept.';
+      return 'Matching with an available hospital companion.';
     case BookingStatus.accepted:
       return '$helper has accepted and is preparing for the visit.';
     case BookingStatus.reached:
-      return '$helper has reached the hospital and met the patient.';
+      return '$helper has reached the hospital and greeted the patient.';
     case BookingStatus.inQueue:
       return 'Checked in and waiting smoothly in the OPD queue.';
     case BookingStatus.withDoctor:
@@ -120,7 +122,7 @@ String formatClockTime(DateTime utcTime) {
   return '$hour12:$minute $period';
 }
 
-/// Extracts a clean, beginner-friendly message from any thrown error.
+/// Extracts a clean, user-friendly message from any thrown error.
 String friendlyErrorMessage(Object error) {
   if (error is BookingException) {
     return error.message;
@@ -135,54 +137,13 @@ String friendlyErrorMessage(Object error) {
   return 'Something went wrong. Please try again in a moment.';
 }
 
-/// Slim prototype banner displayed across every screen.
-class PrototypeBanner extends StatelessWidget {
-  const PrototypeBanner({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: const BoxDecoration(
-        color: SaathiColors.warningLight,
-        border: Border(
-          bottom: BorderSide(color: SaathiColors.warningBorder),
-        ),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 16,
-            color: SaathiColors.warning,
-          ),
-          SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              'Prototype: do not enter real details — dummy data only.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: SaathiColors.warning,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Centered max-width container so pages look sharp on both phones and laptops.
 class ResponsiveContainer extends StatelessWidget {
   const ResponsiveContainer({
     super.key,
     required this.child,
-    this.maxWidth = 1040,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+    this.maxWidth = 1120,
+    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
   });
 
   final Widget child;
@@ -203,42 +164,273 @@ class ResponsiveContainer extends StatelessWidget {
   }
 }
 
-/// Subtle animated entrance wrapper for cards and sections.
-class GentleReveal extends StatelessWidget {
+/// Smooth staggered fade + slide entrance animation for cards and sections.
+class GentleReveal extends StatefulWidget {
   const GentleReveal({
     super.key,
     required this.child,
     this.delayMs = 0,
+    this.offsetY = 20,
   });
 
   final Widget child;
   final int delayMs;
+  final double offsetY;
+
+  @override
+  State<GentleReveal> createState() => _GentleRevealState();
+}
+
+class _GentleRevealState extends State<GentleReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<Offset> _slide = Tween<Offset>(
+    begin: Offset(0, widget.offsetY),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+  );
+
+  Timer? _delayTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delayMs <= 0) {
+      _controller.forward();
+    } else {
+      _delayTimer = Timer(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) _controller.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _delayTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + delayMs),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
         return Opacity(
-          opacity: value.clamp(0, 1),
+          opacity: _opacity.value,
           child: Transform.translate(
-            offset: Offset(0, 16 * (1 - value)),
+            offset: _slide.value,
             child: child,
           ),
         );
       },
-      child: child,
+      child: widget.child,
     );
   }
 }
 
-/// Brand mark used in the navigation bar.
+/// Card that gently lifts and deepens its shadow on desktop hover.
+class HoverLiftCard extends StatefulWidget {
+  const HoverLiftCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(22),
+    this.borderRadius = 22,
+    this.color = Colors.white,
+    this.borderColor,
+    this.hoverBorderColor,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final Color color;
+  final Color? borderColor;
+  final Color? hoverBorderColor;
+
+  @override
+  State<HoverLiftCard> createState() => _HoverLiftCardState();
+}
+
+class _HoverLiftCardState extends State<HoverLiftCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(widget.borderRadius);
+    final baseBorder = widget.borderColor ?? SaathiColors.border;
+    final activeBorder = widget.hoverBorderColor ?? SaathiColors.borderStrong;
+
+    return MouseRegion(
+      cursor: widget.onTap != null
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _hovered ? -4 : 0, 0),
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: radius,
+          border: Border.all(
+            color: _hovered ? activeBorder : baseBorder,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: SaathiColors.teal.withValues(alpha: _hovered ? 0.13 : 0.04),
+              blurRadius: _hovered ? 26 : 12,
+              offset: Offset(0, _hovered ? 12 : 4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: radius,
+            child: Padding(
+              padding: widget.padding,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Gentle continuous floating wrapper used for the hero preview card.
+class GentleFloat extends StatefulWidget {
+  const GentleFloat({
+    super.key,
+    required this.child,
+    this.amplitude = 6,
+  });
+
+  final Widget child;
+  final double amplitude;
+
+  @override
+  State<GentleFloat> createState() => _GentleFloatState();
+}
+
+class _GentleFloatState extends State<GentleFloat>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curve = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutSine,
+    );
+    return AnimatedBuilder(
+      animation: curve,
+      builder: (context, child) {
+        return Transform.translate(
+          offset: Offset(0, -widget.amplitude * curve.value),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// Elastic animated checkmark badge for booking success & completion moments.
+class AnimatedCheckBadge extends StatefulWidget {
+  const AnimatedCheckBadge({
+    super.key,
+    this.size = 76,
+    this.color = SaathiColors.teal,
+    this.backgroundColor = SaathiColors.tealLight,
+  });
+
+  final double size;
+  final Color color;
+  final Color backgroundColor;
+
+  @override
+  State<AnimatedCheckBadge> createState() => _AnimatedCheckBadgeState();
+}
+
+class _AnimatedCheckBadgeState extends State<AnimatedCheckBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 680),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.elasticOut,
+    );
+    return ScaleTransition(
+      scale: scale,
+      child: Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          color: widget.backgroundColor,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: widget.color.withValues(alpha: 0.2),
+              blurRadius: 20,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Icon(
+          Icons.check_rounded,
+          color: widget.color,
+          size: widget.size * 0.52,
+        ),
+      ),
+    );
+  }
+}
+
+/// Brand mark used in the navigation bar and footer.
 class SaathiBrandLogo extends StatelessWidget {
-  const SaathiBrandLogo({super.key, this.onTap});
+  const SaathiBrandLogo({
+    super.key,
+    this.onTap,
+    this.showSubtitle = true,
+  });
 
   final VoidCallback? onTap;
+  final bool showSubtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -251,38 +443,55 @@ class SaathiBrandLogo extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [SaathiColors.teal, Color(0xFF14988D)],
+                  colors: [SaathiColors.teal, SaathiColors.tealMid],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: SaathiColors.teal.withValues(alpha: 0.25),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+                    color: SaathiColors.teal.withValues(alpha: 0.28),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
               child: const Icon(
                 Icons.volunteer_activism_rounded,
                 color: Colors.white,
-                size: 20,
+                size: 21,
               ),
             ),
             const SizedBox(width: 10),
-            const Text(
-              'SaathiCare',
-              style: TextStyle(
-                color: SaathiColors.ink,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'SaathiCare',
+                  style: TextStyle(
+                    color: SaathiColors.ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.45,
+                    height: 1.05,
+                  ),
+                ),
+                if (showSubtitle)
+                  const Text(
+                    'Hospital Companion Care',
+                    style: TextStyle(
+                      color: SaathiColors.inkMuted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
@@ -291,7 +500,7 @@ class SaathiBrandLogo extends StatelessWidget {
   }
 }
 
-/// Soft pulsing connection status pill showing Live Stream vs 5s auto-refresh.
+/// Soft pulsing connection status pill showing Live updates vs 5s auto-refresh.
 class ConnectionBadge extends StatefulWidget {
   const ConnectionBadge({
     super.key,
@@ -338,7 +547,7 @@ class _ConnectionBadgeState extends State<ConnectionBadge>
             : 'Auto-refresh (5s)';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -346,15 +555,31 @@ class _ConnectionBadgeState extends State<ConnectionBadge>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FadeTransition(
-            opacity: Tween<double>(begin: 0.35, end: 1).animate(_controller),
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-            ),
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final scale = 0.85 + 0.35 * _controller.value;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 12 * scale,
+                    height: 12 * scale,
+                    decoration: BoxDecoration(
+                      color: fg.withValues(alpha: 0.25 * (1 - _controller.value)),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Container(
+                    width: 7.5,
+                    height: 7.5,
+                    decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+                  ),
+                ],
+              );
+            },
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Text(
             label,
             style: TextStyle(
@@ -369,7 +594,7 @@ class _ConnectionBadgeState extends State<ConnectionBadge>
   }
 }
 
-/// Reusable status pill badge.
+/// Reusable animated status pill badge.
 class StatusPill extends StatelessWidget {
   const StatusPill({super.key, required this.status});
 
@@ -390,7 +615,9 @@ class StatusPill extends StatelessWidget {
             ? SaathiColors.coralDark
             : SaathiColors.tealDark;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bg,
@@ -411,6 +638,79 @@ class StatusPill extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Animated linear progress indicator across the 6 visit milestones.
+class VisitProgressBar extends StatelessWidget {
+  const VisitProgressBar({super.key, required this.status});
+
+  final BookingStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final index = kOrderedStatuses.indexOf(status);
+    final progress = (index + 1) / kOrderedStatuses.length;
+    final isDone = status == BookingStatus.done;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Step ${index + 1} of ${kOrderedStatuses.length}',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: SaathiColors.ink,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '${(progress * 100).round()}% complete',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isDone ? SaathiColors.success : SaathiColors.tealDark,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            height: 8,
+            child: Stack(
+              children: [
+                Container(color: SaathiColors.tealLight),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: progress),
+                  duration: const Duration(milliseconds: 520),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) {
+                    return FractionallySizedBox(
+                      widthFactor: value.clamp(0.0, 1.0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: isDone
+                                ? const [SaathiColors.success, Color(0xFF22C55E)]
+                                : const [SaathiColors.teal, SaathiColors.tealMid],
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -487,7 +787,7 @@ class ErrorBanner extends StatelessWidget {
 }
 
 /// Animated vertical timeline showing all 6 steps and recorded timestamps.
-class VisitTimeline extends StatelessWidget {
+class VisitTimeline extends StatefulWidget {
   const VisitTimeline({
     super.key,
     required this.currentStatus,
@@ -511,33 +811,51 @@ class VisitTimeline extends StatelessWidget {
   final String? helperName;
   final bool compact;
 
+  @override
+  State<VisitTimeline> createState() => _VisitTimelineState();
+}
+
+class _VisitTimelineState extends State<VisitTimeline>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
   DateTime? _timestampFor(BookingStatus status) {
     switch (status) {
       case BookingStatus.requested:
-        return createdAt;
+        return widget.createdAt;
       case BookingStatus.accepted:
-        return acceptedAt;
+        return widget.acceptedAt;
       case BookingStatus.reached:
-        return reachedAt;
+        return widget.reachedAt;
       case BookingStatus.inQueue:
-        return inQueueAt;
+        return widget.inQueueAt;
       case BookingStatus.withDoctor:
-        return withDoctorAt;
+        return widget.withDoctorAt;
       case BookingStatus.done:
-        return doneAt;
+        return widget.doneAt;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentIndex = kOrderedStatuses.indexOf(currentStatus);
+    final currentIndex = kOrderedStatuses.indexOf(widget.currentStatus);
 
     return Column(
       children: List.generate(kOrderedStatuses.length, (idx) {
         final step = kOrderedStatuses[idx];
         final isCompleted = idx < currentIndex ||
-            (currentStatus == BookingStatus.done && idx == currentIndex);
-        final isActive = idx == currentIndex && currentStatus != BookingStatus.done;
+            (widget.currentStatus == BookingStatus.done && idx == currentIndex);
+        final isActive =
+            idx == currentIndex && widget.currentStatus != BookingStatus.done;
         final isLast = idx == kOrderedStatuses.length - 1;
         final ts = _timestampFor(step);
 
@@ -558,38 +876,50 @@ class VisitTimeline extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                width: 36,
+                width: widget.compact ? 32 : 38,
                 child: Column(
                   children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 350),
-                      curve: Curves.easeOutCubic,
-                      width: compact ? 28 : 34,
-                      height: compact ? 28 : 34,
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: borderColor, width: 2),
-                        boxShadow: isActive
-                            ? [
-                                BoxShadow(
-                                  color: SaathiColors.coral.withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                  spreadRadius: 1,
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Icon(
-                        isCompleted ? Icons.check_rounded : statusIcon(step),
-                        size: compact ? 15 : 17,
-                        color: iconColor,
+                    AnimatedBuilder(
+                      animation: _pulse,
+                      builder: (context, child) {
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 350),
+                          curve: Curves.easeOutCubic,
+                          width: widget.compact ? 28 : 35,
+                          height: widget.compact ? 28 : 35,
+                          decoration: BoxDecoration(
+                            color: circleColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: borderColor, width: 2),
+                            boxShadow: isActive
+                                ? [
+                                    BoxShadow(
+                                      color: SaathiColors.coral.withValues(
+                                        alpha: 0.25 + 0.25 * _pulse.value,
+                                      ),
+                                      blurRadius: 8 + 8 * _pulse.value,
+                                      spreadRadius: 1 + 2 * _pulse.value,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: child,
+                        );
+                      },
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        child: Icon(
+                          isCompleted ? Icons.check_rounded : statusIcon(step),
+                          key: ValueKey('${step.name}-$isCompleted'),
+                          size: widget.compact ? 15 : 17,
+                          color: iconColor,
+                        ),
                       ),
                     ),
                     if (!isLast)
                       Expanded(
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 350),
+                          duration: const Duration(milliseconds: 420),
                           width: 3,
                           margin: const EdgeInsets.symmetric(vertical: 3),
                           decoration: BoxDecoration(
@@ -606,7 +936,9 @@ class VisitTimeline extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(bottom: isLast ? 0 : (compact ? 14 : 20)),
+                  padding: EdgeInsets.only(
+                    bottom: isLast ? 0 : (widget.compact ? 13 : 20),
+                  ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -617,19 +949,23 @@ class VisitTimeline extends StatelessWidget {
                             Text(
                               statusLabel(step),
                               style: TextStyle(
-                                fontSize: compact ? 14 : 15.5,
+                                fontSize: widget.compact ? 14 : 15.5,
                                 fontWeight: (isActive || isCompleted)
                                     ? FontWeight.w800
                                     : FontWeight.w600,
                                 color: (isActive || isCompleted)
                                     ? SaathiColors.ink
-                                    : SaathiColors.inkMuted.withValues(alpha: 0.7),
+                                    : SaathiColors.inkMuted
+                                        .withValues(alpha: 0.65),
                               ),
                             ),
-                            if (!compact && (isActive || isCompleted)) ...[
+                            if (!widget.compact && (isActive || isCompleted)) ...[
                               const SizedBox(height: 2),
                               Text(
-                                statusSubtitle(step, helperName: helperName),
+                                statusSubtitle(
+                                  step,
+                                  helperName: widget.helperName,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   color: SaathiColors.inkMuted,
@@ -675,4 +1011,3 @@ class VisitTimeline extends StatelessWidget {
     );
   }
 }
-
