@@ -1,0 +1,41 @@
+# Files and directories created by pub
+.dart_tool/
+.packages
+
+# Pubspec overrides
+pubspec_overrides.yaml
+
+# Secrets & local passwords (NEVER commit!)
+config/passwords.yaml
+**/config/passwords.yaml
+config/firebase_service_account_key.json
+**/config/firebase_service_account_key.json
+*.env
+.env*
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Build artifacts & local DB runtime files
+build/
+.serverpod/
+saathicare_server/web/app/
+**/sp_*.db*
+
+# Agents
+.dart_skills/
+.agents/
+.claude/
+.gemini/
+.cursor/
+.vscode/mcp.json
+.codex/
+.mcp.json
+
+# Serverpod Cloud CLI
+.scloud/
+
+# OS files
+.DS_Store
+Thumbs.db
