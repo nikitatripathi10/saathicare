@@ -142,14 +142,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Book a companion',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: SaathiColors.ink,
-                letterSpacing: -0.5,
-              ),
+              style: editorialHeading(size: 30),
             ),
             const SizedBox(height: 4),
             const Text(

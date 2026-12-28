@@ -117,21 +117,16 @@ class _CareNetworkScreenState extends State<CareNetworkScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Verified Care Network',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: SaathiColors.ink,
-                          letterSpacing: -0.5,
-                        ),
+                        style: editorialHeading(size: 30),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         'Browse trusted companions verified by SaathiCare Operations across cities and categories.',
                         style: TextStyle(
                           fontSize: 14.5,

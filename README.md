@@ -10,9 +10,9 @@ SaathiCare is a full-stack **multi-category family companion care platform** bui
 - **GitHub Repository:** https://github.com/nikitatripathi10/saathicare
 
 ## UI Design Inspiration
-The workspace shell, persistent desktop sidebar, mobile drawer, crisp hairline bento cards, KPI strip, animated bar charts, and quick-jump search dialog draw design inspiration from:
-- [ColorlibHQ/kite-flutter-admin-dashboard](https://github.com/ColorlibHQ/kite-flutter-admin-dashboard)
-- [abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard](https://github.com/abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard)
+The warm ivory editorial aesthetic (`#FAF9F5` + deep botanical teal + terracotta coral + `Fraunces` serif headlines), interactive live phone preview, service duration tiles, human stories, persistent desktop sidebar, mobile drawer, and crisp bento KPI cards draw inspiration from:
+- Consumer care leaders: **Papa.com**, **Oscar Health**, **Summer Health**, and **Carbon Health**
+- Open-source Flutter dashboards: [ColorlibHQ/kite-flutter-admin-dashboard](https://github.com/ColorlibHQ/kite-flutter-admin-dashboard) and [abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard](https://github.com/abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard)
 
 ## What's Inside (6 Categories × 3 Portals)
 

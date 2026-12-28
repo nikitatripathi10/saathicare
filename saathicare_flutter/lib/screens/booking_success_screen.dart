@@ -76,15 +76,10 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Booking confirmed!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    color: SaathiColors.ink,
-                    letterSpacing: -0.5,
-                  ),
+                  style: editorialHeading(size: 30),
                 ),
                 const SizedBox(height: 6),
                 const Text(

@@ -305,14 +305,9 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Companion Desk',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: SaathiColors.ink,
-                letterSpacing: -0.5,
-              ),
+              style: editorialHeading(size: 30),
             ),
             const SizedBox(height: 4),
             const Text(

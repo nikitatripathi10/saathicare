@@ -771,17 +771,20 @@ class VisitProgressBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(
-              'Stage ${safeIdx + 1} of ${kOrderedStatuses.length}',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: SaathiColors.ink,
+            Flexible(
+              child: Text(
+                'Stage ${safeIdx + 1} of ${kOrderedStatuses.length}',
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: SaathiColors.ink,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Text(
-              '${(progress * 100).round()}% complete',
+              '${(progress * 100).round()}%',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,

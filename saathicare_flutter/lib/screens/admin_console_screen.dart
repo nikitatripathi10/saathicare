@@ -186,21 +186,16 @@ class _AdminConsoleScreenState extends State<AdminConsoleScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Operations Admin Console',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: SaathiColors.ink,
-                          letterSpacing: -0.5,
-                        ),
+                        style: editorialHeading(size: 30),
                       ),
-                      SizedBox(height: 4),
-                      Text(
+                      const SizedBox(height: 4),
+                      const Text(
                         'Real-time dispatch KPIs, SOS alerts, masked visit monitoring, and companion approvals.',
                         style: TextStyle(
                           fontSize: 14.5,

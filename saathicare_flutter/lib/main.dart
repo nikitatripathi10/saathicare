@@ -284,11 +284,9 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: SaathiColors.tealSoft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: SaathiColors.teal.withValues(alpha: 0.18),
-                  ),
+                  color: SaathiColors.cream,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: SaathiColors.border),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,9 +294,9 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                     Row(
                       children: [
                         Icon(
-                          Icons.shield_rounded,
+                          Icons.verified_user_rounded,
                           size: 16,
-                          color: SaathiColors.teal,
+                          color: SaathiColors.tealDark,
                         ),
                         SizedBox(width: 6),
                         Expanded(
@@ -308,7 +306,7 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: SaathiColors.tealDark,
+                              color: SaathiColors.ink,
                             ),
                           ),
                         ),
@@ -316,7 +314,7 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      '6 care categories • Encrypted codes • Live updates',
+                      '6 care categories • Masked codes • Live Care Log',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: SaathiColors.inkMuted,
@@ -426,14 +424,14 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
               Expanded(
                 child: Column(
                   children: [
-                    // Crisp Kite-style Top Bar
+                    // Crisp Warm-Editorial Top Bar
                     Container(
-                      height: 64,
+                      height: 66,
                       padding: EdgeInsets.symmetric(
-                        horizontal: isCompactTop ? 10 : 18,
+                        horizontal: isCompactTop ? 10 : 22,
                       ),
                       decoration: const BoxDecoration(
-                        color: Colors.white,
+                        color: SaathiColors.background,
                         border: Border(
                           bottom: BorderSide(color: SaathiColors.border),
                         ),
@@ -474,12 +472,12 @@ class _WorkspaceShellState extends State<_WorkspaceShell> {
                               borderRadius: BorderRadius.circular(10),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                  horizontal: 14,
                                   vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: SaathiColors.background,
-                                  borderRadius: BorderRadius.circular(10),
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
                                     color: SaathiColors.border,
                                   ),
@@ -627,19 +625,19 @@ class _SidebarItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: selected ? SaathiColors.tealLight : Colors.transparent,
-        borderRadius: BorderRadius.circular(11),
+        color: selected ? SaathiColors.tealDark : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
             child: Row(
               children: [
                 Icon(
                   icon,
                   size: 19,
-                  color: selected ? SaathiColors.tealDark : SaathiColors.inkMuted,
+                  color: selected ? Colors.white : SaathiColors.inkMuted,
                 ),
                 const SizedBox(width: 11),
                 Expanded(
@@ -647,8 +645,8 @@ class _SidebarItem extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? SaathiColors.tealDark : SaathiColors.ink,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? Colors.white : SaathiColors.ink,
                     ),
                   ),
                 ),

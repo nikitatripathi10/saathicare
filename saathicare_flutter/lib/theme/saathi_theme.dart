@@ -4,38 +4,66 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:saathicare_client/saathicare_client.dart';
 
-/// Design tokens inspired by modern SaaS bento dashboards (Kite / Responsive Admin Panel):
-/// crisp hairline borders, calm teal primary, warm coral accent, and distinct category tints.
+/// Editorial healthcare design tokens inspired by Papa.com, Oscar Health,
+/// Summer Health, Carbon Health, and modern bento dashboards:
+/// - Warm ivory parchment canvas (`#FAF9F5`) replacing cold clinical grey
+/// - Deep botanical forest-teal anchor (`#0D3330`) for authority & contrast
+/// - Calm emerald-teal primary (`#0F766E`) and warm terracotta coral (`#E66852`)
+/// - Expressive `Fraunces` serif display headlines paired with crisp `Plus Jakarta Sans` UI
 class SaathiColors {
+  // Primary botanical & emerald teals
   static const Color teal = Color(0xFF0F766E);
   static const Color tealMid = Color(0xFF14988D);
-  static const Color tealDark = Color(0xFF0A4F4A);
-  static const Color tealLight = Color(0xFFE5F4F1);
-  static const Color tealSoft = Color(0xFFF0FAF8);
+  static const Color tealDark = Color(0xFF0D3330);
+  static const Color forestDeep = Color(0xFF092422);
+  static const Color tealLight = Color(0xFFE5F3F0);
+  static const Color tealSoft = Color(0xFFF0F8F6);
 
-  static const Color coral = Color(0xFFEF6E59);
-  static const Color coralDark = Color(0xFFC84936);
-  static const Color coralLight = Color(0xFFFFF1ED);
+  // Warm coral / terracotta accent
+  static const Color coral = Color(0xFFE66852);
+  static const Color coralDark = Color(0xFFC54A35);
+  static const Color coralLight = Color(0xFFFFEFEA);
 
-  static const Color background = Color(0xFFF4F8F8);
+  // Warm editorial surfaces
+  static const Color background = Color(0xFFFAF9F5);
+  static const Color cream = Color(0xFFF3EFE6);
   static const Color sidebar = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceAlt = Color(0xFFF9FCFC);
+  static const Color surfaceAlt = Color(0xFFF7F6F1);
 
-  static const Color ink = Color(0xFF0D2528);
-  static const Color inkMuted = Color(0xFF536D72);
-  static const Color inkSubtle = Color(0xFF7B9398);
-  static const Color border = Color(0xFFDCE8E6);
-  static const Color borderStrong = Color(0xFFB5D3CE);
+  // Crisp readable inks
+  static const Color ink = Color(0xFF0F2624);
+  static const Color inkMuted = Color(0xFF526664);
+  static const Color inkSubtle = Color(0xFF7B8E8C);
+  static const Color border = Color(0xFFE6E2D8);
+  static const Color borderStrong = Color(0xFFCBC5B7);
 
-  static const Color success = Color(0xFF15803D);
+  // Semantic colors
+  static const Color success = Color(0xFF047857);
   static const Color successLight = Color(0xFFDCFCE7);
 
   static const Color warning = Color(0xFF9A5B04);
-  static const Color warningLight = Color(0xFFFFF4DB);
+  static const Color warningLight = Color(0xFFFEF3C7);
 
   static const Color danger = Color(0xFFB42318);
   static const Color dangerLight = Color(0xFFFEE4E2);
+}
+
+/// Editorial serif display helper using Google Fonts `Fraunces`.
+TextStyle editorialHeading({
+  double size = 40,
+  FontWeight weight = FontWeight.w600,
+  Color color = SaathiColors.ink,
+  double height = 1.08,
+  double letterSpacing = -0.8,
+}) {
+  return GoogleFonts.fraunces(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
 }
 
 /// Visual & domain metadata for each [ServiceCategory].
@@ -53,6 +81,7 @@ class CategoryMeta {
     required this.locationSuggestions,
     required this.helpSuggestions,
     required this.stepLabels,
+    required this.typicalDuration,
   });
 
   final ServiceCategory category;
@@ -67,6 +96,7 @@ class CategoryMeta {
   final List<String> locationSuggestions;
   final List<String> helpSuggestions;
   final List<String> stepLabels;
+  final String typicalDuration;
 }
 
 const List<CategoryMeta> kServiceCategories = [
@@ -77,7 +107,7 @@ const List<CategoryMeta> kServiceCategories = [
     tagline: 'OPD check-in, queues, wheelchair support, and lab guidance.',
     icon: Icons.local_hospital_rounded,
     color: Color(0xFF0F766E),
-    tint: Color(0xFFE5F4F1),
+    tint: Color(0xFFE5F3F0),
     locationLabel: 'Hospital or clinic name',
     locationHint: 'e.g. CityCare General Hospital',
     locationSuggestions: [
@@ -100,6 +130,7 @@ const List<CategoryMeta> kServiceCategories = [
       'With doctor',
       'Done',
     ],
+    typicalDuration: '2–4 hrs',
   ),
   CategoryMeta(
     category: ServiceCategory.bank,
@@ -130,6 +161,7 @@ const List<CategoryMeta> kServiceCategories = [
       'Paperwork',
       'Done',
     ],
+    typicalDuration: '1–2 hrs',
   ),
   CategoryMeta(
     category: ServiceCategory.groceries,
@@ -160,6 +192,7 @@ const List<CategoryMeta> kServiceCategories = [
       'On the way',
       'Delivered',
     ],
+    typicalDuration: '45–90 min',
   ),
   CategoryMeta(
     category: ServiceCategory.travel,
@@ -190,6 +223,7 @@ const List<CategoryMeta> kServiceCategories = [
       'Escorting',
       'Arrived',
     ],
+    typicalDuration: '1–3 hrs',
   ),
   CategoryMeta(
     category: ServiceCategory.techHelp,
@@ -220,6 +254,7 @@ const List<CategoryMeta> kServiceCategories = [
       'Helping',
       'Done',
     ],
+    typicalDuration: '60–90 min',
   ),
   CategoryMeta(
     category: ServiceCategory.checkin,
@@ -227,8 +262,8 @@ const List<CategoryMeta> kServiceCategories = [
     shortLabel: 'Check-in',
     tagline: 'Friendly home visit, evening walk, meal check, and reassurance.',
     icon: Icons.favorite_rounded,
-    color: Color(0xFFC84936),
-    tint: Color(0xFFFFF1ED),
+    color: Color(0xFFC54A35),
+    tint: Color(0xFFFFEFEA),
     locationLabel: 'Home area / locality',
     locationHint: 'e.g. Palm Grove Colony',
     locationSuggestions: [
@@ -250,6 +285,7 @@ const List<CategoryMeta> kServiceCategories = [
       'Spending time',
       'Done',
     ],
+    typicalDuration: '1–2 hrs',
   ),
 ];
 
@@ -275,15 +311,17 @@ ThemeData buildSaathiTheme() {
       brightness: Brightness.light,
     ),
     textTheme: baseText.copyWith(
-      displaySmall: baseText.displaySmall?.copyWith(
+      displaySmall: GoogleFonts.fraunces(
+        fontSize: 38,
+        fontWeight: FontWeight.w600,
         color: SaathiColors.ink,
-        fontWeight: FontWeight.w800,
         letterSpacing: -0.9,
         height: 1.08,
       ),
-      headlineMedium: baseText.headlineMedium?.copyWith(
+      headlineMedium: GoogleFonts.fraunces(
+        fontSize: 28,
+        fontWeight: FontWeight.w600,
         color: SaathiColors.ink,
-        fontWeight: FontWeight.w800,
         letterSpacing: -0.5,
       ),
       headlineSmall: baseText.headlineSmall?.copyWith(
@@ -301,11 +339,11 @@ ThemeData buildSaathiTheme() {
       ),
       bodyLarge: baseText.bodyLarge?.copyWith(
         color: SaathiColors.ink,
-        height: 1.5,
+        height: 1.52,
       ),
       bodyMedium: baseText.bodyMedium?.copyWith(
         color: SaathiColors.inkMuted,
-        height: 1.46,
+        height: 1.48,
       ),
     ),
     cardTheme: CardThemeData(
@@ -313,7 +351,7 @@ ThemeData buildSaathiTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         side: const BorderSide(color: SaathiColors.border),
       ),
     ),
@@ -322,23 +360,23 @@ ThemeData buildSaathiTheme() {
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: SaathiColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: SaathiColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: SaathiColors.teal, width: 1.8),
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: SaathiColors.tealDark, width: 1.8),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: SaathiColors.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: SaathiColors.danger, width: 1.8),
       ),
       labelStyle: const TextStyle(color: SaathiColors.inkMuted, fontSize: 13.5),
@@ -349,13 +387,11 @@ ThemeData buildSaathiTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: SaathiColors.teal,
+        backgroundColor: SaathiColors.tealDark,
         foregroundColor: Colors.white,
         elevation: 0,
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        shape: const StadiumBorder(),
         textStyle: GoogleFonts.plusJakartaSans(
           fontSize: 14.5,
           fontWeight: FontWeight.w700,
@@ -364,12 +400,10 @@ ThemeData buildSaathiTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: SaathiColors.ink,
-        side: const BorderSide(color: SaathiColors.borderStrong, width: 1.2),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        foregroundColor: SaathiColors.tealDark,
+        side: const BorderSide(color: SaathiColors.borderStrong, width: 1.3),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+        shape: const StadiumBorder(),
         textStyle: GoogleFonts.plusJakartaSans(
           fontSize: 14.5,
           fontWeight: FontWeight.w700,
