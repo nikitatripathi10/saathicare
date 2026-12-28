@@ -1,11 +1,32 @@
+admin:
+  - getOverview:
+  - cancelBooking:
+  - watchOverview:
 booking:
   - create:
   - getByCode:
   - listOpen:
+  - listOpenByCategory:
   - getHelperJob:
   - accept:
   - advance:
+  - setEta:
+  - addCompanionUpdate:
+  - addFamilyMessage:
+  - listVisitUpdates:
+  - listHelperUpdates:
+  - cancelByCode:
+  - triggerSos:
+  - resolveSos:
+  - rateVisit:
   - watchBooking:
+  - watchVisitUpdates:
   - watchOpenBookings:
+companion:
+  - listVerified:
+  - listAll:
+  - register:
+  - setVerified:
+  - setActive:
 greeting:
   - hello:

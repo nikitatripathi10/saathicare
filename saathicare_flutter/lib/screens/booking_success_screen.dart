@@ -9,8 +9,7 @@ import 'package:saathicare_client/saathicare_client.dart';
 import '../theme/saathi_theme.dart';
 import '../widgets/common_widgets.dart';
 
-/// Confirmation screen showing the newly created private tracking code
-/// with animated success checkmark and instant copy feedback.
+/// Confirmation screen showing the private tracking code with animated checkmark.
 class BookingSuccessScreen extends StatefulWidget {
   const BookingSuccessScreen({
     super.key,
@@ -61,17 +60,27 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
       child: GentleReveal(
         child: Card(
           child: Padding(
-            padding: const EdgeInsets.all(30),
+            padding: const EdgeInsets.all(28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(child: AnimatedCheckBadge(size: 76)),
-                const SizedBox(height: 18),
+                const Center(child: AnimatedCheckBadge(size: 74)),
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: [
+                    CategoryPill(category: booking.category),
+                    if (booking.urgency == BookingUrgency.priority)
+                      const PriorityBadge(),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 const Text(
                   'Booking confirmed!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 28,
+                    fontSize: 27,
                     fontWeight: FontWeight.w800,
                     color: SaathiColors.ink,
                     letterSpacing: -0.5,
@@ -79,14 +88,11 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Save this private tracking code to follow every step of the visit live.',
+                  'Save this private tracking code to follow every step and Care Log note live.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: SaathiColors.inkMuted,
-                  ),
+                  style: TextStyle(fontSize: 14.5, color: SaathiColors.inkMuted),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
                 Container(
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
@@ -95,7 +101,7 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: SaathiColors.teal.withValues(alpha: 0.35),
                       width: 1.5,
@@ -112,18 +118,18 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                           color: SaathiColors.tealDark,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       SelectableText(
                         booking.code,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 31,
+                          fontSize: 30,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 2.4,
+                          letterSpacing: 2.2,
                           color: SaathiColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
                       OutlinedButton.icon(
                         onPressed: _copyCode,
                         icon: AnimatedSwitcher(
@@ -144,7 +150,7 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                             color: _copied
                                 ? SaathiColors.success
                                 : SaathiColors.teal,
-                            width: 1.5,
+                            width: 1.4,
                           ),
                         ),
                       ),
@@ -153,24 +159,24 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                 ),
                 const SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(13),
                   decoration: BoxDecoration(
                     color: SaathiColors.coralLight,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Row(
                     children: [
                       Icon(
                         Icons.shield_outlined,
                         color: SaathiColors.coralDark,
-                        size: 20,
+                        size: 19,
                       ),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Privacy protection: companions never see this code, the patient name, or your note.',
+                          'Privacy protection: companions never see this code, the first name, or your note.',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: SaathiColors.ink,
                           ),
@@ -179,29 +185,23 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                _SummaryRow(label: 'Patient', value: booking.patientFirstName),
-                _SummaryRow(label: 'Hospital', value: booking.hospital),
-                _SummaryRow(
-                  label: 'Visit time',
-                  value: formatVisitDateTime(booking.visitAt),
-                ),
-                _SummaryRow(
-                  label: 'Assistance',
-                  value: booking.helpNeeded,
-                ),
+                const SizedBox(height: 20),
+                _Row('Name', booking.patientFirstName),
+                _Row('Location', booking.hospital),
+                _Row('Scheduled', formatVisitDateTime(booking.visitAt)),
+                _Row('Assistance', booking.helpNeeded),
                 if (booking.note != null && booking.note!.isNotEmpty)
-                  _SummaryRow(label: 'Note', value: booking.note!),
-                const SizedBox(height: 26),
+                  _Row('Note', booking.note!),
+                const SizedBox(height: 22),
                 FilledButton.icon(
                   onPressed: () => widget.onTrackNow(booking.code),
                   icon: const Icon(Icons.radar_rounded),
-                  label: const Text('Track this visit live'),
+                  label: const Text('Open live tracker'),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 TextButton(
                   onPressed: widget.onHome,
-                  child: const Text('Back to Home'),
+                  child: const Text('Back to Overview'),
                 ),
               ],
             ),
@@ -212,8 +212,8 @@ class _BookingSuccessScreenState extends State<BookingSuccessScreen> {
   }
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value});
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value);
 
   final String label;
   final String value;
@@ -221,16 +221,16 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 112,
+            width: 100,
             child: Text(
               label,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: SaathiColors.inkMuted,
               ),
@@ -240,7 +240,7 @@ class _SummaryRow extends StatelessWidget {
             child: Text(
               value,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: SaathiColors.ink,
               ),

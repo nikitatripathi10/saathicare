@@ -6,9 +6,9 @@ import 'package:saathicare/main.dart';
 
 void main() {
   testWidgets(
-    'Home screen renders cleanly on laptop and phone without prototype labels',
+    'Overview renders all 6 service categories and sidebar cleanly on laptop and phone',
     (tester) async {
-      // Laptop viewport
+      // Laptop viewport (shows persistent Kite-style sidebar)
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -17,10 +17,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
 
       expect(find.text("Your parents don't have to go alone"), findsOneWidget);
-      expect(find.text('Book a helper'), findsWidgets);
-      expect(find.text('Track a visit'), findsWidgets);
-      expect(find.text('How it works'), findsOneWidget);
-      expect(find.text('Dedicated Hospital Companion Service'), findsOneWidget);
+      expect(find.text('Hospital Visit'), findsOneWidget);
+      expect(find.text('Bank & Errands'), findsOneWidget);
+      expect(find.text('Medicine & Groceries'), findsOneWidget);
+      expect(find.text('Airport & Station'), findsOneWidget);
+      expect(find.text('Home & Tech Help'), findsOneWidget);
+      expect(find.text('Wellness Check-in'), findsOneWidget);
+      expect(find.text('Companion Desk'), findsWidgets);
+      expect(find.text('Admin Console'), findsWidgets);
 
       // Ensure removed labels do not appear anywhere in the live UI.
       expect(find.textContaining('Prototype'), findsNothing);
@@ -28,7 +32,7 @@ void main() {
       expect(find.textContaining('peizhen'), findsNothing);
       expect(find.textContaining('No login'), findsNothing);
 
-      // Phone viewport
+      // Phone viewport (collapses sidebar into drawer)
       tester.view.physicalSize = const Size(390, 844);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text("Your parents don't have to go alone"), findsOneWidget);

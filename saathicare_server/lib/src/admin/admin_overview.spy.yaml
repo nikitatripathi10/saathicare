@@ -1,0 +1,17 @@
+### Live KPI snapshot pushed to the SaathiCare Operations Admin Console.
+class: AdminOverview
+fields:
+  totalBookings: int
+  openCount: int
+  activeCount: int
+  completedCount: int
+  cancelledCount: int
+  sosAlertCount: int
+  verifiedCompanions: int
+  pendingCompanions: int
+  averageRating: double
+  ratedCount: int
+  categoryBreakdown: List<CategoryStat>
+  recentVisits: List<AdminBookingSummary>
+  generatedAt: DateTime
+

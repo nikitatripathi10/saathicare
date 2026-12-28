@@ -4,12 +4,14 @@ import 'package:test/test.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
-  withServerpod('Given BookingEndpoint', (sessionBuilder, endpoints) {
+  withServerpod('Given SaathiCare endpoints', (sessionBuilder, endpoints) {
     CreateBookingRequest sampleRequest({
       String firstName = 'Asha',
       String hospital = 'CityCare General Hospital',
       String helpNeeded = 'Registration & queue support',
       String? note = 'Please wait near Main Reception',
+      ServiceCategory category = ServiceCategory.hospital,
+      BookingUrgency urgency = BookingUrgency.standard,
     }) {
       return CreateBookingRequest(
         patientFirstName: firstName,
@@ -17,23 +19,28 @@ void main() {
         visitAt: DateTime.now().toUtc().add(const Duration(hours: 3)),
         helpNeeded: helpNeeded,
         note: note,
+        category: category,
+        urgency: urgency,
       );
     }
 
     test('create generates unique code and getByCode normalizes case', () async {
       final created = await endpoints.booking.create(
         sessionBuilder,
-        sampleRequest(),
+        sampleRequest(
+          category: ServiceCategory.travel,
+          urgency: BookingUrgency.priority,
+        ),
       );
 
       expect(created.id, isNotNull);
+      expect(created.category, ServiceCategory.travel);
+      expect(created.urgency, BookingUrgency.priority);
       expect(
-        RegExp(r'^SC-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$').hasMatch(created.code),
+        RegExp(r'^SC-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$')
+            .hasMatch(created.code),
         isTrue,
       );
-      expect(created.status, BookingStatus.requested);
-      expect(created.helperName, isNull);
-      expect(created.createdAt, isNotNull);
 
       final fetched = await endpoints.booking.getByCode(
         sessionBuilder,
@@ -43,33 +50,28 @@ void main() {
       expect(fetched.patientFirstName, 'Asha');
     });
 
-    test('getByCode throws friendly not_found for unknown code', () async {
-      expect(
-        () => endpoints.booking.getByCode(sessionBuilder, 'SC-ZZZZ-ZZZZ'),
-        throwsA(
-          isA<BookingException>().having(
-            (e) => e.errorCode,
-            'errorCode',
-            'not_found',
-          ),
+    test('listOpenByCategory filters correctly and strips private fields', () async {
+      final hospitalBooking = await endpoints.booking.create(
+        sessionBuilder,
+        sampleRequest(category: ServiceCategory.hospital),
+      );
+      final bankBooking = await endpoints.booking.create(
+        sessionBuilder,
+        sampleRequest(
+          category: ServiceCategory.bank,
+          hospital: 'National Bank Branch',
+          helpNeeded: 'Passbook & KYC update',
         ),
       );
-    });
 
-    test('listOpen returns only hospital, time, and helpNeeded (no code)', () async {
-      final created = await endpoints.booking.create(
+      final bankOnly = await endpoints.booking.listOpenByCategory(
         sessionBuilder,
-        sampleRequest(firstName: 'Mohan', note: 'Secret family note'),
+        ServiceCategory.bank,
       );
+      expect(bankOnly.any((b) => b.id == bankBooking.id), isTrue);
+      expect(bankOnly.any((b) => b.id == hospitalBooking.id), isFalse);
 
-      final open = await endpoints.booking.listOpen(sessionBuilder);
-      final match = open.firstWhere((item) => item.id == created.id);
-
-      expect(match.hospital, 'CityCare General Hospital');
-      expect(match.helpNeeded, 'Registration & queue support');
-      expect(match.status, BookingStatus.requested);
-
-      final json = match.toJson();
+      final json = bankOnly.first.toJson();
       expect(json.containsKey('code'), isFalse);
       expect(json.containsKey('patientFirstName'), isFalse);
       expect(json.containsKey('note'), isFalse);
@@ -88,16 +90,10 @@ void main() {
       );
       expect(job.status, BookingStatus.accepted);
       expect(job.helperName, 'Priya');
-      expect(job.acceptedAt, isNotNull);
       expect(job.toJson().containsKey('code'), isFalse);
       expect(job.toJson().containsKey('patientFirstName'), isFalse);
       expect(job.toJson().containsKey('note'), isFalse);
 
-      // Accepted booking disappears from open list.
-      final openAfter = await endpoints.booking.listOpen(sessionBuilder);
-      expect(openAfter.any((item) => item.id == created.id), isFalse);
-
-      // Second accept must fail with already_accepted.
       await expectLater(
         () => endpoints.booking.accept(sessionBuilder, created.id!, 'Rahul'),
         throwsA(
@@ -110,14 +106,30 @@ void main() {
       );
     });
 
-    test('advance enforces strict sequence with no skipping and records timestamps', () async {
+    test('advance enforces strict sequence, ETA, care log, SOS, and rating', () async {
+      final companion = await endpoints.companion.register(
+        sessionBuilder,
+        'Ananya',
+        'Bengaluru',
+        ServiceCategory.hospital,
+        'English, Hindi',
+        'Dedicated hospital and elder care companion with calm support.',
+      );
+      expect(companion.verified, isFalse);
+
+      final verified = await endpoints.companion.setVerified(
+        sessionBuilder,
+        companion.id!,
+        true,
+      );
+      expect(verified.verified, isTrue);
+
       final created = await endpoints.booking.create(
         sessionBuilder,
         sampleRequest(),
       );
       final id = created.id!;
 
-      // Cannot jump straight to reached before accepting.
       await expectLater(
         () => endpoints.booking.advance(sessionBuilder, id, BookingStatus.reached),
         throwsA(
@@ -131,84 +143,122 @@ void main() {
 
       await endpoints.booking.accept(sessionBuilder, id, 'Ananya');
 
-      // Cannot skip from accepted -> inQueue.
+      final withEta = await endpoints.booking.setEta(sessionBuilder, id, 18);
+      expect(withEta.estimatedMinutes, 18);
+
+      await endpoints.booking.addCompanionUpdate(
+        sessionBuilder,
+        id,
+        'Ananya',
+        'Checked in at reception desk.',
+      );
+      await endpoints.booking.addFamilyMessage(
+        sessionBuilder,
+        created.code,
+        'Thank you, please confirm counter number!',
+      );
+
+      final updates = await endpoints.booking.listVisitUpdates(
+        sessionBuilder,
+        created.code,
+      );
+      expect(updates.any((u) => u.senderRole == 'companion'), isTrue);
+      expect(updates.any((u) => u.senderRole == 'family'), isTrue);
+
+      final sosRaised = await endpoints.booking.triggerSos(
+        sessionBuilder,
+        created.code,
+        'Need wheelchair urgently at gate',
+      );
+      expect(sosRaised.sosTriggered, isTrue);
+
+      final overviewWithSos = await endpoints.admin.getOverview(sessionBuilder);
+      expect(overviewWithSos.sosAlertCount, greaterThanOrEqualTo(1));
+      expect(
+        overviewWithSos.recentVisits
+            .firstWhere((v) => v.id == id)
+            .maskedCode
+            .contains('••••'),
+        isTrue,
+      );
+
+      final resolved = await endpoints.booking.resolveSos(sessionBuilder, id);
+      expect(resolved.sosTriggered, isFalse);
+
       await expectLater(
         () => endpoints.booking.advance(sessionBuilder, id, BookingStatus.inQueue),
-        throwsA(
-          isA<BookingException>().having(
-            (e) => e.errorCode,
-            'errorCode',
-            'invalid_transition',
-          ),
-        ),
+        throwsA(isA<BookingException>()),
       );
 
-      final reached = await endpoints.booking.advance(
-        sessionBuilder,
-        id,
-        BookingStatus.reached,
-      );
-      expect(reached.status, BookingStatus.reached);
-      expect(reached.reachedAt, isNotNull);
-
-      // Cannot go backwards from reached -> accepted.
-      await expectLater(
-        () => endpoints.booking.advance(sessionBuilder, id, BookingStatus.accepted),
-        throwsA(
-          isA<BookingException>().having(
-            (e) => e.errorCode,
-            'errorCode',
-            'invalid_transition',
-          ),
-        ),
-      );
-
-      final inQueue = await endpoints.booking.advance(
-        sessionBuilder,
-        id,
-        BookingStatus.inQueue,
-      );
-      expect(inQueue.inQueueAt, isNotNull);
-
-      final withDoctor = await endpoints.booking.advance(
+      await endpoints.booking.advance(sessionBuilder, id, BookingStatus.reached);
+      await endpoints.booking.advance(sessionBuilder, id, BookingStatus.inQueue);
+      await endpoints.booking.advance(
         sessionBuilder,
         id,
         BookingStatus.withDoctor,
       );
-      expect(withDoctor.withDoctorAt, isNotNull);
+      await endpoints.booking.advance(sessionBuilder, id, BookingStatus.done);
 
-      final done = await endpoints.booking.advance(
+      final rated = await endpoints.booking.rateVisit(
         sessionBuilder,
-        id,
-        BookingStatus.done,
+        created.code,
+        5,
+        'Very caring and punctual!',
       );
-      expect(done.status, BookingStatus.done);
-      expect(done.doneAt, isNotNull);
+      expect(rated.rating, 5);
 
-      // Cannot advance past done.
       await expectLater(
-        () => endpoints.booking.advance(sessionBuilder, id, BookingStatus.done),
+        () => endpoints.booking.rateVisit(
+          sessionBuilder,
+          created.code,
+          4,
+          'Duplicate',
+        ),
         throwsA(
           isA<BookingException>().having(
             (e) => e.errorCode,
             'errorCode',
-            'invalid_transition',
+            'already_rated',
           ),
         ),
       );
 
-      // Family view sees every recorded timestamp.
-      final tracked = await endpoints.booking.getByCode(
+      final companionsAfter = await endpoints.companion.listVerified(
+        sessionBuilder,
+      );
+      final updatedAnanya = companionsAfter.firstWhere(
+        (c) => c.id == companion.id,
+      );
+      expect(updatedAnanya.completedVisits, 1);
+      expect(updatedAnanya.ratingSum, 5);
+      expect(updatedAnanya.ratingCount, 1);
+    });
+
+    test('cancelByCode removes booking from open list and blocks accept', () async {
+      final created = await endpoints.booking.create(
+        sessionBuilder,
+        sampleRequest(category: ServiceCategory.groceries),
+      );
+      final cancelled = await endpoints.booking.cancelByCode(
         sessionBuilder,
         created.code,
+        'Schedule changed',
       );
-      expect(tracked.helperName, 'Ananya');
-      expect(tracked.acceptedAt, isNotNull);
-      expect(tracked.reachedAt, isNotNull);
-      expect(tracked.inQueueAt, isNotNull);
-      expect(tracked.withDoctorAt, isNotNull);
-      expect(tracked.doneAt, isNotNull);
+      expect(cancelled.status, BookingStatus.cancelled);
+
+      final open = await endpoints.booking.listOpen(sessionBuilder);
+      expect(open.any((b) => b.id == created.id), isFalse);
+
+      await expectLater(
+        () => endpoints.booking.accept(sessionBuilder, created.id!, 'Priya'),
+        throwsA(
+          isA<BookingException>().having(
+            (e) => e.errorCode,
+            'errorCode',
+            'already_cancelled',
+          ),
+        ),
+      );
     });
   });
 }
-

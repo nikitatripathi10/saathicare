@@ -11,8 +11,10 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../bookings/booking_urgency.dart' as _iidvlm3h;
+import '../bookings/service_category.dart' as _igbgqk6q;
 
-/// Input payload submitted by a family to create a new booking.
+/// Input payload submitted by a family to create a new companion booking.
 abstract class CreateBookingRequest
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   CreateBookingRequest._({
@@ -21,7 +23,10 @@ abstract class CreateBookingRequest
     required this.visitAt,
     required this.helpNeeded,
     this.note,
-  });
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
+  }) : category = category ?? _igbgqk6q.ServiceCategory.hospital,
+       urgency = urgency ?? _iidvlm3h.BookingUrgency.standard;
 
   factory CreateBookingRequest({
     required String patientFirstName,
@@ -29,6 +34,8 @@ abstract class CreateBookingRequest
     required DateTime visitAt,
     required String helpNeeded,
     String? note,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
   }) = _CreateBookingRequestImpl;
 
   factory CreateBookingRequest.fromJson(
@@ -42,6 +49,16 @@ abstract class CreateBookingRequest
       ),
       helpNeeded: jsonSerialization['helpNeeded'] as String,
       note: jsonSerialization['note'] as String?,
+      category: jsonSerialization['category'] == null
+          ? null
+          : _igbgqk6q.ServiceCategory.fromJson(
+              (jsonSerialization['category'] as String),
+            ),
+      urgency: jsonSerialization['urgency'] == null
+          ? null
+          : _iidvlm3h.BookingUrgency.fromJson(
+              (jsonSerialization['urgency'] as String),
+            ),
     );
   }
 
@@ -55,6 +72,10 @@ abstract class CreateBookingRequest
 
   String? note;
 
+  _igbgqk6q.ServiceCategory category;
+
+  _iidvlm3h.BookingUrgency urgency;
+
   /// Returns a shallow copy of this [CreateBookingRequest]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -64,6 +85,8 @@ abstract class CreateBookingRequest
     DateTime? visitAt,
     String? helpNeeded,
     String? note,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -74,6 +97,8 @@ abstract class CreateBookingRequest
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
       if (note != null) 'note': note,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
     };
   }
 
@@ -86,6 +111,8 @@ abstract class CreateBookingRequest
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
       if (note != null) 'note': note,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
     };
   }
 
@@ -104,12 +131,16 @@ class _CreateBookingRequestImpl extends CreateBookingRequest {
     required DateTime visitAt,
     required String helpNeeded,
     String? note,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
   }) : super._(
          patientFirstName: patientFirstName,
          hospital: hospital,
          visitAt: visitAt,
          helpNeeded: helpNeeded,
          note: note,
+         category: category,
+         urgency: urgency,
        );
 
   /// Returns a shallow copy of this [CreateBookingRequest]
@@ -122,6 +153,8 @@ class _CreateBookingRequestImpl extends CreateBookingRequest {
     DateTime? visitAt,
     String? helpNeeded,
     Object? note = _Undefined,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
   }) {
     return CreateBookingRequest(
       patientFirstName: patientFirstName ?? this.patientFirstName,
@@ -129,6 +162,8 @@ class _CreateBookingRequestImpl extends CreateBookingRequest {
       visitAt: visitAt ?? this.visitAt,
       helpNeeded: helpNeeded ?? this.helpNeeded,
       note: note is String? ? note : this.note,
+      category: category ?? this.category,
+      urgency: urgency ?? this.urgency,
     );
   }
 }

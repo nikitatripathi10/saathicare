@@ -1,4 +1,4 @@
-### Input payload submitted by a family to create a new booking.
+### Input payload submitted by a family to create a new companion booking.
 class: CreateBookingRequest
 fields:
   patientFirstName: String
@@ -6,4 +6,5 @@ fields:
   visitAt: DateTime
   helpNeeded: String
   note: String?
-
+  category: ServiceCategory, default=hospital
+  urgency: BookingUrgency, default=standard

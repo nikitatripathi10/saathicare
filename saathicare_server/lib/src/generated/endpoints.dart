@@ -14,8 +14,12 @@ import 'package:saathicare_server/src/generated/bookings/booking_status.dart'
     as _i5ue7bp6;
 import 'package:saathicare_server/src/generated/bookings/create_booking_request.dart'
     as _ilepmwh3;
+import 'package:saathicare_server/src/generated/bookings/service_category.dart'
+    as _ir1jdxw7;
 import 'package:serverpod/serverpod.dart' as _is;
+import '../admin/admin_endpoint.dart' as _ido5l6pj;
 import '../bookings/booking_endpoint.dart' as _i7f5j1eo;
+import '../companions/companion_endpoint.dart' as _i13ytv0g;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -27,10 +31,22 @@ class Endpoints extends _is.EndpointDispatch {
   @override
   void initializeOwnEndpoints(_is.Server server) {
     var endpoints = <String, _is.Endpoint>{
+      'admin': _ido5l6pj.AdminEndpoint()
+        ..initialize(
+          server,
+          'admin',
+          null,
+        ),
       'booking': _i7f5j1eo.BookingEndpoint()
         ..initialize(
           server,
           'booking',
+          null,
+        ),
+      'companion': _i13ytv0g.CompanionEndpoint()
+        ..initialize(
+          server,
+          'companion',
           null,
         ),
       'greeting': _il624ik7.GreetingEndpoint()
@@ -40,6 +56,60 @@ class Endpoints extends _is.EndpointDispatch {
           null,
         ),
     };
+    connectors['admin'] = _is.EndpointConnector(
+      name: 'admin',
+      endpoint: endpoints['admin']!,
+      methodConnectors: {
+        'getOverview': _is.MethodConnector(
+          name: 'getOverview',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['admin'] as _ido5l6pj.AdminEndpoint)
+                  .getOverview(session),
+        ),
+        'cancelBooking': _is.MethodConnector(
+          name: 'cancelBooking',
+          params: {
+            'bookingId': _is.ParameterDescription(
+              name: 'bookingId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'reason': _is.ParameterDescription(
+              name: 'reason',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['admin'] as _ido5l6pj.AdminEndpoint).cancelBooking(
+                    session,
+                    params['bookingId'],
+                    params['reason'],
+                  ),
+        ),
+        'watchOverview': _is.MethodStreamConnector(
+          name: 'watchOverview',
+          params: {},
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['admin'] as _ido5l6pj.AdminEndpoint)
+                  .watchOverview(session),
+        ),
+      },
+    );
     connectors['booking'] = _is.EndpointConnector(
       name: 'booking',
       endpoint: endpoints['booking']!,
@@ -91,6 +161,25 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
                   .listOpen(session),
+        ),
+        'listOpenByCategory': _is.MethodConnector(
+          name: 'listOpenByCategory',
+          params: {
+            'category': _is.ParameterDescription(
+              name: 'category',
+              type: _is.getType<_ir1jdxw7.ServiceCategory?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .listOpenByCategory(
+                    session,
+                    params['category'],
+                  ),
         ),
         'getHelperJob': _is.MethodConnector(
           name: 'getHelperJob',
@@ -161,6 +250,225 @@ class Endpoints extends _is.EndpointDispatch {
                     params['nextStatus'],
                   ),
         ),
+        'setEta': _is.MethodConnector(
+          name: 'setEta',
+          params: {
+            'bookingId': _is.ParameterDescription(
+              name: 'bookingId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'estimatedMinutes': _is.ParameterDescription(
+              name: 'estimatedMinutes',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['booking'] as _i7f5j1eo.BookingEndpoint).setEta(
+                    session,
+                    params['bookingId'],
+                    params['estimatedMinutes'],
+                  ),
+        ),
+        'addCompanionUpdate': _is.MethodConnector(
+          name: 'addCompanionUpdate',
+          params: {
+            'bookingId': _is.ParameterDescription(
+              name: 'bookingId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'helperName': _is.ParameterDescription(
+              name: 'helperName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'message': _is.ParameterDescription(
+              name: 'message',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .addCompanionUpdate(
+                    session,
+                    params['bookingId'],
+                    params['helperName'],
+                    params['message'],
+                  ),
+        ),
+        'addFamilyMessage': _is.MethodConnector(
+          name: 'addFamilyMessage',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'message': _is.ParameterDescription(
+              name: 'message',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .addFamilyMessage(
+                    session,
+                    params['code'],
+                    params['message'],
+                  ),
+        ),
+        'listVisitUpdates': _is.MethodConnector(
+          name: 'listVisitUpdates',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .listVisitUpdates(
+                    session,
+                    params['code'],
+                  ),
+        ),
+        'listHelperUpdates': _is.MethodConnector(
+          name: 'listHelperUpdates',
+          params: {
+            'bookingId': _is.ParameterDescription(
+              name: 'bookingId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .listHelperUpdates(
+                    session,
+                    params['bookingId'],
+                  ),
+        ),
+        'cancelByCode': _is.MethodConnector(
+          name: 'cancelByCode',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'reason': _is.ParameterDescription(
+              name: 'reason',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .cancelByCode(
+                    session,
+                    params['code'],
+                    params['reason'],
+                  ),
+        ),
+        'triggerSos': _is.MethodConnector(
+          name: 'triggerSos',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'note': _is.ParameterDescription(
+              name: 'note',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .triggerSos(
+                    session,
+                    params['code'],
+                    params['note'],
+                  ),
+        ),
+        'resolveSos': _is.MethodConnector(
+          name: 'resolveSos',
+          params: {
+            'bookingId': _is.ParameterDescription(
+              name: 'bookingId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .resolveSos(
+                    session,
+                    params['bookingId'],
+                  ),
+        ),
+        'rateVisit': _is.MethodConnector(
+          name: 'rateVisit',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'rating': _is.ParameterDescription(
+              name: 'rating',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'comment': _is.ParameterDescription(
+              name: 'comment',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['booking'] as _i7f5j1eo.BookingEndpoint).rateVisit(
+                    session,
+                    params['code'],
+                    params['rating'],
+                    params['comment'],
+                  ),
+        ),
         'watchBooking': _is.MethodStreamConnector(
           name: 'watchBooking',
           params: {
@@ -183,6 +491,28 @@ class Endpoints extends _is.EndpointDispatch {
                     params['code'],
                   ),
         ),
+        'watchVisitUpdates': _is.MethodStreamConnector(
+          name: 'watchVisitUpdates',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {},
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
+                  .watchVisitUpdates(
+                    session,
+                    params['code'],
+                  ),
+        ),
         'watchOpenBookings': _is.MethodStreamConnector(
           name: 'watchOpenBookings',
           params: {},
@@ -195,6 +525,125 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, Stream> streamParams,
               ) => (endpoints['booking'] as _i7f5j1eo.BookingEndpoint)
                   .watchOpenBookings(session),
+        ),
+      },
+    );
+    connectors['companion'] = _is.EndpointConnector(
+      name: 'companion',
+      endpoint: endpoints['companion']!,
+      methodConnectors: {
+        'listVerified': _is.MethodConnector(
+          name: 'listVerified',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['companion'] as _i13ytv0g.CompanionEndpoint)
+                  .listVerified(session),
+        ),
+        'listAll': _is.MethodConnector(
+          name: 'listAll',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['companion'] as _i13ytv0g.CompanionEndpoint)
+                  .listAll(session),
+        ),
+        'register': _is.MethodConnector(
+          name: 'register',
+          params: {
+            'name': _is.ParameterDescription(
+              name: 'name',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'city': _is.ParameterDescription(
+              name: 'city',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'specialty': _is.ParameterDescription(
+              name: 'specialty',
+              type: _is.getType<_ir1jdxw7.ServiceCategory>(),
+              nullable: false,
+            ),
+            'languages': _is.ParameterDescription(
+              name: 'languages',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'bio': _is.ParameterDescription(
+              name: 'bio',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['companion'] as _i13ytv0g.CompanionEndpoint)
+                  .register(
+                    session,
+                    params['name'],
+                    params['city'],
+                    params['specialty'],
+                    params['languages'],
+                    params['bio'],
+                  ),
+        ),
+        'setVerified': _is.MethodConnector(
+          name: 'setVerified',
+          params: {
+            'companionId': _is.ParameterDescription(
+              name: 'companionId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'verified': _is.ParameterDescription(
+              name: 'verified',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['companion'] as _i13ytv0g.CompanionEndpoint)
+                  .setVerified(
+                    session,
+                    params['companionId'],
+                    params['verified'],
+                  ),
+        ),
+        'setActive': _is.MethodConnector(
+          name: 'setActive',
+          params: {
+            'companionId': _is.ParameterDescription(
+              name: 'companionId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'active': _is.ParameterDescription(
+              name: 'active',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['companion'] as _i13ytv0g.CompanionEndpoint)
+                  .setActive(
+                    session,
+                    params['companionId'],
+                    params['active'],
+                  ),
         ),
       },
     );

@@ -12,21 +12,28 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _is;
 import '../bookings/booking_status.dart' as _ilk1qg37;
+import '../bookings/booking_urgency.dart' as _iidvlm3h;
+import '../bookings/service_category.dart' as _igbgqk6q;
 
-/// Privacy-safe projection of an open booking shown on the Helper Dashboard.
-/// Intentionally omits booking code, patient first name, and note at the API boundary.
+/// Privacy-safe projection of an open booking shown on the Companion Dashboard.
+/// Intentionally omits booking code, care recipient name, and family note at the API boundary.
 abstract class OpenBooking
     implements _is.SerializableModel, _is.ProtocolSerialization {
   OpenBooking._({
     required this.id,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required this.hospital,
     required this.visitAt,
     required this.helpNeeded,
     required this.status,
-  });
+  }) : category = category ?? _igbgqk6q.ServiceCategory.hospital,
+       urgency = urgency ?? _iidvlm3h.BookingUrgency.standard;
 
   factory OpenBooking({
     required int id,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required String hospital,
     required DateTime visitAt,
     required String helpNeeded,
@@ -36,6 +43,16 @@ abstract class OpenBooking
   factory OpenBooking.fromJson(Map<String, dynamic> jsonSerialization) {
     return OpenBooking(
       id: jsonSerialization['id'] as int,
+      category: jsonSerialization['category'] == null
+          ? null
+          : _igbgqk6q.ServiceCategory.fromJson(
+              (jsonSerialization['category'] as String),
+            ),
+      urgency: jsonSerialization['urgency'] == null
+          ? null
+          : _iidvlm3h.BookingUrgency.fromJson(
+              (jsonSerialization['urgency'] as String),
+            ),
       hospital: jsonSerialization['hospital'] as String,
       visitAt: _is.DateTimeJsonExtension.fromJson(jsonSerialization['visitAt']),
       helpNeeded: jsonSerialization['helpNeeded'] as String,
@@ -46,6 +63,10 @@ abstract class OpenBooking
   }
 
   int id;
+
+  _igbgqk6q.ServiceCategory category;
+
+  _iidvlm3h.BookingUrgency urgency;
 
   String hospital;
 
@@ -60,6 +81,8 @@ abstract class OpenBooking
   @_is.useResult
   OpenBooking copyWith({
     int? id,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     String? hospital,
     DateTime? visitAt,
     String? helpNeeded,
@@ -70,6 +93,8 @@ abstract class OpenBooking
     return {
       '__className__': 'OpenBooking',
       'id': id,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
       'hospital': hospital,
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
@@ -82,6 +107,8 @@ abstract class OpenBooking
     return {
       '__className__': 'OpenBooking',
       'id': id,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
       'hospital': hospital,
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
@@ -98,12 +125,16 @@ abstract class OpenBooking
 class _OpenBookingImpl extends OpenBooking {
   _OpenBookingImpl({
     required int id,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required String hospital,
     required DateTime visitAt,
     required String helpNeeded,
     required _ilk1qg37.BookingStatus status,
   }) : super._(
          id: id,
+         category: category,
+         urgency: urgency,
          hospital: hospital,
          visitAt: visitAt,
          helpNeeded: helpNeeded,
@@ -116,6 +147,8 @@ class _OpenBookingImpl extends OpenBooking {
   @override
   OpenBooking copyWith({
     int? id,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     String? hospital,
     DateTime? visitAt,
     String? helpNeeded,
@@ -123,6 +156,8 @@ class _OpenBookingImpl extends OpenBooking {
   }) {
     return OpenBooking(
       id: id ?? this.id,
+      category: category ?? this.category,
+      urgency: urgency ?? this.urgency,
       hospital: hospital ?? this.hospital,
       visitAt: visitAt ?? this.visitAt,
       helpNeeded: helpNeeded ?? this.helpNeeded,

@@ -9,14 +9,14 @@ import '../client.dart';
 import '../theme/saathi_theme.dart';
 import '../widgets/common_widgets.dart';
 
-/// Companion Dashboard.
-/// Strict privacy boundary: displays ONLY hospital, visit time, and help needed.
-/// Never displays or requests booking codes, patient names, or family notes.
+/// Privacy-shielded Companion Desk:
+/// - Filter open visits by any of the 6 service categories
+/// - Priority requests sorted to the top
+/// - Atomic accept (blocks double-accepting)
+/// - Category-aware step progression, live ETA chips, and Care Log updates
+/// - Never displays or fetches booking codes, first names, or private notes
 class HelperDashboardScreen extends StatefulWidget {
-  const HelperDashboardScreen({
-    super.key,
-    required this.onBack,
-  });
+  const HelperDashboardScreen({super.key, required this.onBack});
 
   final VoidCallback onBack;
 
@@ -25,12 +25,17 @@ class HelperDashboardScreen extends StatefulWidget {
 }
 
 class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
-  final _helperNameCtrl = TextEditingController(text: 'Priya');
+  final _helperNameCtrl = TextEditingController(text: 'Priya Sharma');
+  final _noteCtrl = TextEditingController();
 
   List<OpenBooking> _openBookings = [];
+  ServiceCategory? _filterCategory;
   HelperJob? _activeJob;
+  List<VisitUpdate> _jobUpdates = [];
+
   bool _isLoading = true;
   bool _isBusy = false;
+  bool _isPostingNote = false;
   int? _acceptingId;
   bool _isLiveStream = false;
   bool _isConnecting = true;
@@ -50,13 +55,13 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
     _streamSub?.cancel();
     _pollTimer?.cancel();
     _helperNameCtrl.dispose();
+    _noteCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadAndSubscribe() async {
     _streamSub?.cancel();
     _pollTimer?.cancel();
-
     setState(() {
       _isLoading = true;
       _isConnecting = true;
@@ -83,8 +88,7 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
 
   void _subscribeOpenStream() {
     try {
-      final stream = client.booking.watchOpenBookings();
-      _streamSub = stream.listen(
+      _streamSub = client.booking.watchOpenBookings().listen(
         (list) {
           if (!mounted) return;
           setState(() {
@@ -93,15 +97,12 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
             _isConnecting = false;
             _errorMessage = null;
           });
+          if (_activeJob != null) {
+            _refreshActiveJob();
+          }
         },
-        onError: (_) {
-          if (!mounted) return;
-          _startPollingFallback();
-        },
-        onDone: () {
-          if (!mounted) return;
-          _startPollingFallback();
-        },
+        onError: (_) => _startPollingFallback(),
+        onDone: () => _startPollingFallback(),
       );
     } catch (_) {
       _startPollingFallback();
@@ -119,6 +120,7 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
       await _refreshOpen(silent: true);
+      if (_activeJob != null) await _refreshActiveJob();
     });
   }
 
@@ -136,12 +138,24 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
     }
   }
 
+  Future<void> _refreshActiveJob() async {
+    final job = _activeJob;
+    if (job == null) return;
+    try {
+      final freshJob = await client.booking.getHelperJob(job.id);
+      final updates = await client.booking.listHelperUpdates(job.id);
+      if (!mounted) return;
+      setState(() {
+        _activeJob = freshJob;
+        _jobUpdates = updates;
+      });
+    } catch (_) {}
+  }
+
   Future<void> _acceptBooking(OpenBooking item) async {
     final helperName = _helperNameCtrl.text.trim();
     if (helperName.length < 2) {
-      setState(() {
-        _errorMessage = 'Please enter your name before accepting a visit.';
-      });
+      setState(() => _errorMessage = 'Please enter your name before accepting.');
       return;
     }
 
@@ -150,17 +164,18 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
       _isBusy = true;
       _errorMessage = null;
     });
-
     try {
       final job = await client.booking.accept(item.id, helperName);
+      final updates = await client.booking.listHelperUpdates(job.id);
       if (!mounted) return;
       setState(() {
         _activeJob = job;
+        _jobUpdates = updates;
         _openBookings = _openBookings.where((b) => b.id != item.id).toList();
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Visit accepted! Update each step as you go.'),
+          content: Text('Visit accepted! Keep the family updated live.'),
           backgroundColor: SaathiColors.tealDark,
         ),
       );
@@ -186,15 +201,18 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
       _isBusy = true;
       _errorMessage = null;
     });
-
     try {
       final updated = await client.booking.advance(job.id, nextStatus);
+      final updates = await client.booking.listHelperUpdates(job.id);
       if (!mounted) return;
-      setState(() => _activeJob = updated);
+      setState(() {
+        _activeJob = updated;
+        _jobUpdates = updates;
+      });
       if (updated.status == BookingStatus.done) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Visit marked as Done — thank you for helping!'),
+            content: Text('Visit marked complete — thank you!'),
             backgroundColor: SaathiColors.success,
           ),
         );
@@ -203,16 +221,62 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
       if (!mounted) return;
       setState(() => _errorMessage = friendlyErrorMessage(e));
     } finally {
-      if (mounted) {
-        setState(() => _isBusy = false);
-      }
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _setEta(int minutes) async {
+    final job = _activeJob;
+    if (job == null) return;
+    setState(() => _isBusy = true);
+    try {
+      final updated = await client.booking.setEta(job.id, minutes);
+      final updates = await client.booking.listHelperUpdates(job.id);
+      if (!mounted) return;
+      setState(() {
+        _activeJob = updated;
+        _jobUpdates = updates;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _postNote() async {
+    final job = _activeJob;
+    final text = _noteCtrl.text.trim();
+    if (job == null || text.isEmpty) return;
+
+    setState(() => _isPostingNote = true);
+    try {
+      await client.booking.addCompanionUpdate(
+        job.id,
+        _helperNameCtrl.text.trim().isEmpty
+            ? (job.helperName ?? 'Companion')
+            : _helperNameCtrl.text.trim(),
+        text,
+      );
+      _noteCtrl.clear();
+      await _refreshActiveJob();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = friendlyErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _isPostingNote = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final filtered = _filterCategory == null
+        ? _openBookings
+        : _openBookings.where((b) => b.category == _filterCategory).toList();
+
     return ResponsiveContainer(
-      maxWidth: 860,
+      maxWidth: 1080,
       child: GentleReveal(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -222,7 +286,7 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                 TextButton.icon(
                   onPressed: widget.onBack,
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Back to Home'),
+                  label: const Text('Overview'),
                 ),
                 const Spacer(),
                 ConnectionBadge(
@@ -231,33 +295,38 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                 ),
                 IconButton(
                   tooltip: 'Refresh open requests',
-                  onPressed: () => _refreshOpen(),
+                  onPressed: () {
+                    _refreshOpen();
+                    _refreshActiveJob();
+                  },
                   icon: const Icon(Icons.refresh_rounded),
                   color: SaathiColors.tealDark,
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Companion Dashboard',
-              style: TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: SaathiColors.ink,
-                letterSpacing: -0.6,
-              ),
-            ),
             const SizedBox(height: 6),
             const Text(
-              'Accept an open hospital visit and keep families informed step by step.',
-              style: TextStyle(fontSize: 15, color: SaathiColors.inkMuted),
+              'Companion Desk',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: SaathiColors.ink,
+                letterSpacing: -0.5,
+              ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 4),
+            const Text(
+              'Browse privacy-shielded open requests, share live ETA, and post Care Log updates.',
+              style: TextStyle(fontSize: 14.5, color: SaathiColors.inkMuted),
+            ),
+            const SizedBox(height: 16),
+
+            // Privacy shield notice
             Container(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: SaathiColors.tealLight,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: SaathiColors.teal.withValues(alpha: 0.25),
                 ),
@@ -267,14 +336,14 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                   Icon(
                     Icons.verified_user_outlined,
                     color: SaathiColors.tealDark,
-                    size: 20,
+                    size: 19,
                   ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Privacy shield: only hospital, visit time, and assistance needed are visible here. Booking codes, names, and private notes remain protected.',
+                      'Privacy shield active: only category, priority, location, time, and assistance needed are exposed here. Booking codes, names, and private notes remain hidden at the API layer.',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: SaathiColors.tealDark,
                       ),
@@ -283,57 +352,63 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+
             Card(
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 child: TextField(
                   controller: _helperNameCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Companion name',
-                    hintText: 'Enter your name shown to the family',
+                    hintText: 'Name shown to the family after accepting',
                     prefixIcon: Icon(Icons.badge_outlined),
                   ),
                 ),
               ),
             ),
+
             if (_errorMessage != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               ErrorBanner(
                 message: _errorMessage!,
                 onRetry: _loadAndSubscribe,
                 onDismiss: () => setState(() => _errorMessage = null),
               ),
             ],
+
             if (_activeJob != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               GentleReveal(child: _buildActiveJobCard(_activeJob!)),
             ],
-            const SizedBox(height: 26),
+
+            const SizedBox(height: 24),
+
+            // Open Requests header + category filter chips
             Row(
               children: [
                 const Text(
                   'Open requests',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: FontWeight.w800,
                     color: SaathiColors.ink,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+                    horizontal: 9,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
                     color: SaathiColors.coralLight,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '${_openBookings.length}',
+                    '${filtered.length}',
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: SaathiColors.coralDark,
                     ),
@@ -341,25 +416,54 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _filterCategory == null,
+                    onSelected: (_) => setState(() => _filterCategory = null),
+                  ),
+                  const SizedBox(width: 8),
+                  ...kServiceCategories.map((c) {
+                    final sel = _filterCategory == c.category;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        avatar: Icon(c.icon, size: 15, color: c.color),
+                        label: Text(c.shortLabel),
+                        selected: sel,
+                        selectedColor: c.tint,
+                        onSelected: (_) =>
+                            setState(() => _filterCategory = c.category),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
             if (_isLoading)
               const Card(
                 child: Padding(
-                  padding: EdgeInsets.all(38),
+                  padding: EdgeInsets.all(36),
                   child: Center(
                     child: CircularProgressIndicator(color: SaathiColors.teal),
                   ),
                 ),
               )
-            else if (_openBookings.isEmpty)
+            else if (filtered.isEmpty)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(36),
                   child: Column(
                     children: [
                       Container(
-                        width: 60,
-                        height: 60,
+                        width: 56,
+                        height: 56,
                         decoration: const BoxDecoration(
                           color: SaathiColors.tealSoft,
                           shape: BoxShape.circle,
@@ -367,23 +471,26 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
                         child: const Icon(
                           Icons.inbox_outlined,
                           color: SaathiColors.teal,
-                          size: 28,
+                          size: 26,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       const Text(
-                        'No open requests right now',
+                        'No open requests in this category',
                         style: TextStyle(
-                          fontSize: 17.5,
+                          fontSize: 16.5,
                           fontWeight: FontWeight.w800,
                           color: SaathiColors.ink,
                         ),
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'New companion requests will appear here automatically in real time.',
+                        'New requests stream here automatically as soon as families book.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: SaathiColors.inkMuted),
+                        style: TextStyle(
+                          color: SaathiColors.inkMuted,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ],
                   ),
@@ -391,103 +498,120 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
               )
             else
               Column(
-                children: _openBookings.map((item) {
+                children: filtered.map((item) {
                   final acceptingThis = _acceptingId == item.id;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: HoverLiftCard(
-                      padding: const EdgeInsets.all(22),
+                      padding: const EdgeInsets.all(18),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final narrow = constraints.maxWidth < 520;
                           final info = Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  CategoryPill(
+                                    category: item.category,
+                                    compact: true,
+                                  ),
+                                  if (item.urgency == BookingUrgency.priority)
+                                    const PriorityBadge(),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
                               Text(
                                 item.hospital,
                                 style: const TextStyle(
-                                  fontSize: 18,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                   color: SaathiColors.ink,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.schedule_rounded,
-                                    size: 16,
-                                    color: SaathiColors.teal,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    formatVisitDateTime(item.visitAt),
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: SaathiColors.inkMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
                               const SizedBox(height: 5),
-                              Row(
+                              Wrap(
+                                spacing: 14,
+                                runSpacing: 4,
                                 children: [
-                                  const Icon(
-                                    Icons.support_agent_rounded,
-                                    size: 16,
-                                    color: SaathiColors.coralDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      item.helpNeeded,
-                                      style: const TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: SaathiColors.ink,
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.schedule_rounded,
+                                        size: 15,
+                                        color: SaathiColors.teal,
                                       ),
-                                    ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        formatVisitDateTime(item.visitAt),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: SaathiColors.inkMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.support_agent_rounded,
+                                        size: 15,
+                                        color: SaathiColors.coralDark,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        item.helpNeeded,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: SaathiColors.ink,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
                             ],
                           );
-                          final acceptBtn = FilledButton.icon(
+                          final btn = FilledButton.icon(
                             onPressed:
                                 _isBusy ? null : () => _acceptBooking(item),
                             icon: acceptingThis
                                 ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
+                                    width: 15,
+                                    height: 15,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Icon(Icons.handshake_rounded, size: 18),
+                                : const Icon(Icons.handshake_rounded, size: 17),
                             label: Text(
                               acceptingThis ? 'Accepting...' : 'Accept visit',
                             ),
                           );
-
-                          if (narrow) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                info,
-                                const SizedBox(height: 14),
-                                acceptBtn,
-                              ],
-                            );
-                          }
-                          return Row(
-                            children: [
-                              Expanded(child: info),
-                              const SizedBox(width: 16),
-                              acceptBtn,
-                            ],
-                          );
+                          return narrow
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    info,
+                                    const SizedBox(height: 12),
+                                    btn,
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Expanded(child: info),
+                                    const SizedBox(width: 16),
+                                    btn,
+                                  ],
+                                );
                         },
                       ),
                     ),
@@ -503,128 +627,275 @@ class _HelperDashboardScreenState extends State<HelperDashboardScreen> {
   Widget _buildActiveJobCard(HelperJob job) {
     final nextStep = nextStatusFor(job.status);
     final isDone = job.status == BookingStatus.done;
+    final isCancelled = job.status == BookingStatus.cancelled;
 
     return Card(
-      color: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: SaathiColors.teal, width: 1.8),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: job.sosTriggered ? SaathiColors.danger : SaathiColors.teal,
+          width: 1.7,
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+        padding: const EdgeInsets.all(22),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 780;
+
+            final left = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'YOUR ACTIVE VISIT',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                    color: SaathiColors.tealDark,
-                  ),
-                ),
-                const Spacer(),
-                StatusPill(status: job.status),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              job.hospital,
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: SaathiColors.ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${formatVisitDateTime(job.visitAt)} • ${job.helpNeeded}',
-              style: const TextStyle(
-                fontSize: 14,
-                color: SaathiColors.inkMuted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 16),
-            VisitProgressBar(status: job.status),
-            const Divider(height: 28, color: SaathiColors.border),
-            VisitTimeline(
-              currentStatus: job.status,
-              createdAt: job.createdAt,
-              acceptedAt: job.acceptedAt,
-              reachedAt: job.reachedAt,
-              inQueueAt: job.inQueueAt,
-              withDoctorAt: job.withDoctorAt,
-              doneAt: job.doneAt,
-              helperName: job.helperName,
-              compact: true,
-            ),
-            const SizedBox(height: 20),
-            if (!isDone && nextStep != null)
-              FilledButton.icon(
-                onPressed: _isBusy ? null : () => _advanceActiveJob(nextStep),
-                icon: _isBusy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Icon(statusIcon(nextStep)),
-                label: Text(
-                  _isBusy
-                      ? 'Updating...'
-                      : 'Mark as ${statusLabel(nextStep)}',
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: SaathiColors.coralDark,
-                ),
-              )
-            else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+                if (job.sosTriggered) ...[
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: SaathiColors.successLight,
-                      borderRadius: BorderRadius.circular(14),
+                      color: SaathiColors.dangerLight,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Row(
                       children: [
-                        AnimatedCheckBadge(
-                          size: 28,
-                          color: SaathiColors.success,
-                          backgroundColor: Colors.white,
+                        const Icon(
+                          Icons.emergency_rounded,
+                          color: SaathiColors.danger,
+                          size: 20,
                         ),
-                        SizedBox(width: 10),
-                        Text(
-                          'Visit completed successfully!',
-                          style: TextStyle(
-                            color: SaathiColors.success,
-                            fontWeight: FontWeight.w800,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'SOS Alert from family: ${job.sosNote ?? "Urgent assistance requested"}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: SaathiColors.danger,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: () {
-                      setState(() => _activeJob = null);
-                      _refreshOpen(silent: true);
-                    },
-                    child: const Text('View open requests'),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Text(
+                      'ACTIVE ASSIGNMENT',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
+                        color: SaathiColors.tealDark,
+                      ),
+                    ),
+                    CategoryPill(category: job.category, compact: true),
+                    StatusPill(status: job.status, category: job.category),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  job.hospital,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: SaathiColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${formatVisitDateTime(job.visitAt)} • ${job.helpNeeded}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: SaathiColors.inkMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                VisitProgressBar(status: job.status),
+                if (!isDone && !isCancelled) ...[
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Share ETA:',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: SaathiColors.inkMuted,
+                        ),
+                      ),
+                      for (final min in [10, 15, 30, 45])
+                        ActionChip(
+                          label: Text(
+                            '$min min',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          backgroundColor: job.estimatedMinutes == min
+                              ? SaathiColors.tealLight
+                              : SaathiColors.surfaceAlt,
+                          onPressed: _isBusy ? null : () => _setEta(min),
+                        ),
+                    ],
                   ),
                 ],
+                const Divider(height: 24, color: SaathiColors.border),
+                VisitTimeline(
+                  currentStatus: job.status,
+                  category: job.category,
+                  createdAt: job.createdAt,
+                  acceptedAt: job.acceptedAt,
+                  reachedAt: job.reachedAt,
+                  inQueueAt: job.inQueueAt,
+                  withDoctorAt: job.withDoctorAt,
+                  doneAt: job.doneAt,
+                  helperName: job.helperName,
+                  compact: true,
+                ),
+                const SizedBox(height: 16),
+                if (!isDone && !isCancelled && nextStep != null)
+                  FilledButton.icon(
+                    onPressed: _isBusy ? null : () => _advanceActiveJob(nextStep),
+                    icon: _isBusy
+                        ? const SizedBox(
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(statusIcon(nextStep, category: job.category)),
+                    label: Text(
+                      _isBusy
+                          ? 'Updating...'
+                          : 'Mark as ${statusLabel(nextStep, category: job.category)}',
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: SaathiColors.coralDark,
+                    ),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: isCancelled
+                              ? SaathiColors.dangerLight
+                              : SaathiColors.successLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          isCancelled
+                              ? 'This visit was cancelled.'
+                              : 'Visit completed successfully!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isCancelled
+                                ? SaathiColors.danger
+                                : SaathiColors.success,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _activeJob = null;
+                            _jobUpdates = [];
+                          });
+                          _refreshOpen(silent: true);
+                        },
+                        child: const Text('Clear & pick next visit'),
+                      ),
+                    ],
+                  ),
+              ],
+            );
+
+            final right = Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: SaathiColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: SaathiColors.border),
               ),
-          ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 16,
+                        color: SaathiColors.teal,
+                      ),
+                      SizedBox(width: 7),
+                      Text(
+                        'Live Care Log',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: SaathiColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 260),
+                    child: SingleChildScrollView(
+                      child: CareLogFeed(updates: _jobUpdates),
+                    ),
+                  ),
+                  if (!isCancelled) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _noteCtrl,
+                            onSubmitted: (_) => _postNote(),
+                            decoration: const InputDecoration(
+                              hintText: 'Post a live update...',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: _isPostingNote ? null : _postNote,
+                          icon: const Icon(Icons.send_rounded, size: 17),
+                          style: IconButton.styleFrom(
+                            backgroundColor: SaathiColors.teal,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            );
+
+            return isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: left),
+                      const SizedBox(width: 20),
+                      Expanded(flex: 4, child: right),
+                    ],
+                  )
+                : Column(children: [left, const SizedBox(height: 16), right]);
+          },
         ),
       ),
     );

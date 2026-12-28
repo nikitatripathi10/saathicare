@@ -1,103 +1,70 @@
 # SaathiCare — Simple Guide to How This Project Works
 
-> Read this guide in 5 minutes and you will be able to explain **every single part** of SaathiCare clearly to hackathon judges!
+> Read this guide in 5 minutes and you can explain **every single feature and technical decision** of SaathiCare clearly to hackathon judges!
 
-## 1. What Problem Are We Solving?
-Many families live in a different city (or country) from their elderly parents. When a parent has to visit a hospital alone, it is stressful — finding the right counter, waiting in queues, understanding directions, and not knowing what is happening.
+## 1. What Problem Does SaathiCare Solve?
+Many families live in a different city from their elderly parents. Sending a parent alone for a hospital visit, bank paperwork, grocery run, or airport trip creates anxiety on both sides — finding counters, waiting in queues, and not knowing what is happening.
 
-**SaathiCare** is a hospital companion care platform designed for families living away from their parents:
-- **Family** creates a visit request and gets a **unique, hard-to-guess tracking code**.
-- **Companion** sees only the hospital, visit time, and assistance needed (never the booking code, patient name, or note) and accepts the request.
-- **Family** tracks the visit live step by step: `Requested → Accepted → Reached → In queue → With doctor → Done`.
+**SaathiCare** is an all-in-one **Family Companion Care Platform** covering **6 everyday categories**:
+1. **Hospital Visit** — OPD registration, queues, wheelchair & labs
+2. **Bank & Errands** — passbook updates, pension KYC, branch queues
+3. **Medicine & Groceries** — prescriptions, essentials, doorstep delivery
+4. **Airport & Station** — terminal meetups, luggage & gate escorts
+5. **Home & Tech Help** — smartphones, video calls, Wi-Fi & bills
+6. **Wellness Check-in** — friendly home visits, walks & routine checks
 
-## 2. Why This Tech Stack?
-| Tool | Plain-English Role |
+Every category adapts its form suggestions, colors, icons, and **6-step timeline labels** automatically!
+
+## 2. How the 3 Real-World Portals Work Together
+Inspired by modern SaaS dashboards like **Kite Admin Dashboard** (`ColorlibHQ/kite-flutter-admin-dashboard`) and **Flutter Responsive Admin Panel** (`abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard`), SaathiCare uses a crisp **persistent sidebar** (and mobile drawer) uniting **one backend + one PostgreSQL database** across 3 portals:
+
+- **Family Portal** (`Overview`, `Book Companion`, `Live Tracker`, `Care Network`)
+  - Books any of the 6 categories with **Standard** or **Priority** urgency.
+  - Receives a private tracking code (`SC-7K4M-9P2X`).
+  - Follows live WebSocket updates, ETA, Care Log messages, raises **SOS alerts**, cancels open visits, and submits **1–5 star ratings**.
+- **Companion Desk** (privacy-shielded)
+  - Filters open requests by category (Priority sorted first!).
+  - Never receives booking codes, first names, or private notes — enforced at the API DTO layer (`OpenBooking` / `HelperJob`).
+  - Accepts atomically, updates steps strictly one by one, shares **quick ETA (10–45 min)**, and posts live Care Log notes.
+- **Operations Admin Console**
+  - Live streaming **KPI bento cards** (total, active, completed, avg rating, companions).
+  - Active **SOS alert banner** with one-click **Resolve**.
+  - Animated **Visits by Category bar chart**.
+  - **Masked All-Visits Monitor** (`SC-••••-XXXX`) with filters & cancel control.
+  - **Companion Verification Queue** — Approve or Revoke applicants live!
+
+## 3. Database Tables (PostgreSQL + Serverpod 4.2)
+| Table | What It Stores |
 |---|---|
-| **Flutter Web 3.50** | Builds the screens users click in the browser (works on both phones and laptops from one codebase). |
-| **Serverpod 4.2 (Dart backend)** | Our "brain" on the internet that checks inputs, saves bookings, blocks double-accepting, and pushes live updates. |
-| **PostgreSQL** | Our database — the structured notebook where bookings stay saved even if the server restarts. |
-| **Serverpod Cloud (`scloud`)** | Hosts our backend, database, and Flutter Web app together under one live HTTPS link (zero CORS headaches!). |
-| **Git & GitHub** | Saves snapshots of our code safely (without passwords/secrets!) so judges can inspect it. |
+| `booking` | Full booking record, category, urgency, unique code, ETA, timestamps, SOS state, cancellation info, star rating & review |
+| `visit_update` | Chronological Care Log messages (system milestones, companion updates, family notes, admin actions) |
+| `companion` | Verified & pending companion profiles (city, specialty, languages, bio, completed visits, rating sum/count) |
 
-*Bonus reason judges love this:* Both frontend and backend are written in **Dart**, so Serverpod automatically shares the exact same data models and functions between them — fewer bugs and faster development.
+All schema changes are tracked cleanly via **Serverpod migrations** (`20261226134402388-bookings` and `20261228103820179-platform-v2`).
 
-## 3. How Our Backend Is Designed
+## 4. Top Engineering Highlights (For Judge Q&A!)
 
-### A. Data Models (`.spy.yaml` files)
-Instead of writing repetitive JSON parsing by hand, we describe our data in tiny YAML files and run `serverpod generate`:
-- **`Booking`** *(database table `booking`)*: stores everything — unique `code`, `patientFirstName`, `hospital`, `visitAt`, `helpNeeded`, optional `note`, `helperName`, `status`, and a **timestamp for every single step** (`createdAt`, `acceptedAt`, `reachedAt`, `inQueueAt`, `withDoctorAt`, `doneAt`, `updatedAt`).
-- **`BookingStatus`** *(enum)*: the 6 steps in strict order: `requested → accepted → reached → inQueue → withDoctor → done`.
-- **`OpenBooking`** *(privacy-safe view)*: sent to the Helper Dashboard. It literally does **not** have `code`, `patientFirstName`, or `note` fields — so privacy is enforced by the server itself, not just hidden on screen!
-- **`HelperJob`** *(privacy-safe helper view)*: returned to a helper after accepting/advancing a visit — still never exposes the booking code, patient name, or note.
-- **`BookingException`** *(friendly error)*: returns clear messages (`validation_error`, `not_found`, `already_accepted`, `invalid_transition`) instead of raw crashes.
+**Q1: How do you protect privacy between families and companions?**
+> "We don't just hide fields in the UI — we use separate Serverpod DTOs (`OpenBooking` and `HelperJob`) that physically omit `code`, `patientFirstName`, and `note`. Even the Admin Console masks codes as `SC-••••-XXXX`."
 
-### B. Hard-to-Guess Booking Codes
-- Generated with `Random.secure()` (cryptographically strong randomness, not `Random()`).
-- Format: **`SC-7K4M-9P2X`** using 32 unambiguous characters (no `0/O/1/I` confusion).
-- Total combinations: $32^8 \approx 1.1\text{ trillion}$ possibilities — easy to copy, impossible to guess!
-- Protected by a **UNIQUE database index** on `code`, plus automatic retry if a duplicate ever happened.
+**Q2: How do you prevent double-accepting or skipping steps?**
+> "Both `accept()` and `advance()` use conditional `updateWhere` queries inside `session.db.transaction` — PostgreSQL atomically updates the row only if it is still in the exact expected previous status."
 
-### C. Strict Status Rules (No Skipping!)
-Every helper update goes through strict validation on the server:
-- A booking must be `requested` before `accept()`.
-- Once `accepted`, it can ONLY move one step forward: `accepted → reached → inQueue → withDoctor → done`.
-- Skipping steps, going backwards, or advancing past `done` is rejected by the server.
+**Q3: How do live updates work across all 3 portals?**
+> "Serverpod `MessageCentral` streams 4 dedicated channels: `watchBooking(code)`, `watchVisitUpdates(code)`, `watchOpenBookings()`, and `watchOverview()`. If a browser drops WebSockets, Flutter automatically falls back to 5-second polling."
 
-### D. Blocking Double-Accepting (Concurrency Safety)
-What if two helpers click **Accept** at the exact same millisecond?
-We use an **atomic compare-and-swap update** inside a database transaction:
-> "Update this booking to `accepted` **ONLY IF** its status is still `requested`."
+**Q4: How did you make ratings update companion profiles automatically?**
+> "When a family submits a 1–5 star rating via `rateVisit()`, the backend verifies the visit is `done`, blocks duplicate ratings, and increments `ratingSum` and `ratingCount` on the matching `companion` row."
 
-PostgreSQL executes that condition safely so **only the first helper wins** — the second helper immediately gets a friendly message: *"This visit was already accepted by another helper."*
+**Q5: How do you verify reliability?**
+> "We have 14 automated backend tests (8 unit tests + 6 Serverpod PostgreSQL integration tests covering bookings, category filtering, privacy shields, double-accept blocking, ETA, Care Log, SOS alerts/resolution, cancellations, ratings, and companion approvals) plus a responsive Flutter widget test for laptop and phone layouts."
 
-### E. Live Updates (Streaming + Smart Fallback)
-- **Primary:** Serverpod's built-in **WebSocket streaming** (`MessageCentral`). When a booking is created, accepted, or advanced, the server broadcasts the update immediately to listening browsers.
-- **Fallback:** If a browser/network blocks or drops WebSockets, the Flutter app automatically refreshes every **5 seconds**, and switches the badge from **`Live updates`** to **`Auto-refresh (5s)`**.
+**Q6: How is this deployed?**
+> "Serverpod's `FlutterRoute` serves the compiled Flutter Web app directly from the same server as the API — deployed together as a single Serverpod Cloud project (`saathicare-nikita`) with managed PostgreSQL and zero CORS overhead."
 
-## 4. How Our Flutter Web UI Works
-We built **5 polished, responsive screens** in calm teal, crisp white, and soft coral using Material 3 and `Plus Jakarta Sans`:
-1. **Home Screen** — Gradient hero (*"Your parents don't have to go alone"*), animated floating live-tracking preview card that cycles through visit milestones, trust metrics strip, hover-lift companion service cards, 3-step *How it works*, and a Companion Dashboard callout banner.
-2. **Booking Form** — Validated form with quick-select hospitals, assistance chips, date/time pickers, and clear privacy reassurance.
-3. **Booking Confirmed Screen** — Elastic animated checkmark badge, generated `SC-XXXX-XXXX` code with morphing **Copy code → Copied!** feedback, privacy protection note, visit summary, and **Track this visit live**.
-4. **Track Visit Screen** — Animated horizontal progress bar (`Step X of 6`), pulsing 6-step vertical timeline with exact timestamps, companion badge, and a connection pill (`Live updates` / `Auto-refresh (5s)`).
-5. **Companion Dashboard** — Displays the **Privacy shield** notice, companion name input, hover-lift open request cards (ONLY hospital, time, and assistance needed!), active visit progress bar, and one clear next-step button after accepting.
-
-Every screen handles **loading, empty, error, and success** states smoothly across both phones and laptops, with staggered fade-slide reveals and smooth page transitions.
-
-## 5. Top Questions Judges Might Ask (With Short, Strong Answers!)
-
-**Q1: Why didn't you just hide the booking code in the Flutter UI?**
-> "Because anyone could open browser DevTools and inspect the network response! Instead, we enforce privacy at the API layer using two separate DTOs: `OpenBooking` and `HelperJob` literally don't contain `code`, `patientFirstName`, or `note`."
-
-**Q2: What happens if two helpers click Accept at the exact same time?**
-> "We run a conditional update inside a database transaction (`WHERE id = ? AND status = 'requested'`). Only the first update affects a row; the second sees zero rows updated and returns a friendly `already_accepted` error."
-
-**Q3: How do live updates work, and what if WebSockets fail?**
-> "We use Serverpod's `MessageCentral` streaming endpoints (`watchBooking` and `watchOpenBookings`) for instant push updates. If a stream errors or disconnects, the Flutter client automatically falls back to polling every 5 seconds and shows the user an `Auto-refresh (5s)` badge."
-
-**Q4: Why is there no login or payment?**
-> "This hackathon build intentionally focuses on validating the core booking, privacy, and live tracking workflow safely using dummy data only — no real patient details, payments, maps, or medical records. For production, we'd add Serverpod Auth for helpers, role-based access, verified companion IDs, and SMS/WhatsApp alerts."
-
-**Q5: How do you test your code?**
-> "We have 13 automated backend tests (7 unit tests for code format, validation, and transitions + 6 Serverpod integration tests verifying database persistence, privacy projection, double-accept blocking, and strict status order) plus a Flutter widget test and static analysis (`No issues found!`)."
-
-**Q6: How is the frontend connected to the backend in production?**
-> "Serverpod's built-in `FlutterRoute` serves the compiled Flutter Web app directly from the same server as the API — so everything deploys cleanly as one Serverpod Cloud project with zero CORS issues."
-
-## 6. How We Keep Secrets Safe
-- `config/passwords.yaml`, `.env*`, `.scloud/`, `.serverpod/`, and keys are all listed in `.gitignore` **before** our first commit.
-- Production secrets are managed directly by Serverpod Cloud, never stored in GitHub.
-
-## 7. Progress Tracker
-- [x] Checked laptop environment (Windows 11, Git & VS Code already installed)
-- [x] Installed Flutter 3.50.4 (on `D:\src\flutter`), GitHub CLI, `serverpod_cli` 4.2.0, `serverpod_cloud_cli` 1.7.0
-- [x] Created fresh Serverpod full-stack project & hardened `.gitignore`
-- [x] Built backend models, privacy DTOs, validation, atomic accept/advance, streaming & `bookings` DB migration
-- [x] Passed 13/13 backend tests & `dart analyze` (`No issues found!`)
-- [x] Built all 5 responsive Flutter Web screens (`flutter analyze` -> `No issues found!`)
-- [x] Run final Flutter widget test & commit working app
-- [x] Push to GitHub public repo `saathicare` (https://github.com/nikitatripathi10/saathicare)
-- [x] Create, link & deploy live to Serverpod Cloud `saathicare-nikita` (https://saathicare-nikita.serverpod.space/)
-- [x] Verify live HTTPS API & web app end-to-end (privacy shield, double-accept block, skip block, timestamps)
-- [x] Two-window & live HTTPS API verification complete
-- [x] Polished real-service UI redesign with animations redeployed to Serverpod Cloud & pushed to GitHub!
+## 5. How to Demo SaathiCare in 90 Seconds
+1. Open **https://saathicare-nikita.serverpod.space/** in **two side-by-side windows** (Window 1 = Family, Window 2 = Companion Desk).
+2. On Window 1, book a **Priority** *Hospital Visit* (or *Bank & Errands* / *Airport & Station*!). Copy the code and open **Live Tracker**.
+3. On Window 2, filter by category → notice Priority is at the top and NO code/name is shown → **Accept visit**, set **ETA 15 min**, post a Care Log note, and advance steps.
+4. On Window 1, watch the timeline, ETA, and Care Log stream live! Try **SOS alert**, then switch to **Admin Console** to see the red SOS badge, live bar chart, and **Resolve** it + approve pending companion **Ananya Sen**!
+5. Mark the visit **Done** and leave a **5-star rating** — watch the Admin Avg Rating & Care Network stats update live!

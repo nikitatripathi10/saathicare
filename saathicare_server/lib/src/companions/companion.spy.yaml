@@ -1,0 +1,19 @@
+### Registered companion profile in the SaathiCare Care Network.
+class: Companion
+table: companion
+fields:
+  name: String
+  city: String
+  specialty: ServiceCategory, default=hospital
+  languages: String
+  bio: String
+  verified: bool, default=false
+  active: bool, default=true
+  completedVisits: int, default=0
+  ratingSum: int, default=0
+  ratingCount: int, default=0
+  createdAt: DateTime
+indexes:
+  companion_verified_active_idx:
+    fields: verified, active
+

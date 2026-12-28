@@ -1,0 +1,10 @@
+### Companion service categories supported across SaathiCare.
+enum: ServiceCategory
+values:
+  - hospital
+  - bank
+  - groceries
+  - travel
+  - techHelp
+  - checkin
+

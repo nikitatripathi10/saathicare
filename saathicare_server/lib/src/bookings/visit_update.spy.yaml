@@ -1,0 +1,13 @@
+### A chronological care-log message attached to a booking (live updates & notes).
+class: VisitUpdate
+table: visit_update
+fields:
+  bookingId: int
+  senderRole: String
+  senderName: String
+  message: String
+  createdAt: DateTime
+indexes:
+  visit_update_booking_idx:
+    fields: bookingId, createdAt
+

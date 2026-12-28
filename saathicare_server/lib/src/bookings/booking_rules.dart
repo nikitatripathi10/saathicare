@@ -2,7 +2,7 @@ import 'dart:math';
 
 import '../generated/protocol.dart';
 
-/// Ordered list of all booking lifecycle statuses.
+/// Ordered list of active booking lifecycle statuses.
 /// Progression is strictly forward-only, one step at a time.
 const List<BookingStatus> kBookingStatusOrder = [
   BookingStatus.requested,
@@ -13,7 +13,7 @@ const List<BookingStatus> kBookingStatusOrder = [
   BookingStatus.done,
 ];
 
-/// Returns the human-friendly label for a [BookingStatus].
+/// Returns the default human-friendly label for a [BookingStatus].
 String bookingStatusLabel(BookingStatus status) {
   switch (status) {
     case BookingStatus.requested:
@@ -28,11 +28,32 @@ String bookingStatusLabel(BookingStatus status) {
       return 'With doctor';
     case BookingStatus.done:
       return 'Done';
+    case BookingStatus.cancelled:
+      return 'Cancelled';
   }
 }
 
-/// Returns the exact next allowed status, or `null` if [status] is already done.
+/// Returns the human-friendly label for a [ServiceCategory].
+String serviceCategoryLabel(ServiceCategory category) {
+  switch (category) {
+    case ServiceCategory.hospital:
+      return 'Hospital Visit';
+    case ServiceCategory.bank:
+      return 'Bank & Errands';
+    case ServiceCategory.groceries:
+      return 'Medicine & Groceries';
+    case ServiceCategory.travel:
+      return 'Airport & Station';
+    case ServiceCategory.techHelp:
+      return 'Home & Tech Help';
+    case ServiceCategory.checkin:
+      return 'Wellness Check-in';
+  }
+}
+
+/// Returns the exact next allowed status, or `null` if [status] is terminal.
 BookingStatus? nextBookingStatus(BookingStatus status) {
+  if (status == BookingStatus.cancelled) return null;
   final idx = kBookingStatusOrder.indexOf(status);
   if (idx < 0 || idx >= kBookingStatusOrder.length - 1) return null;
   return kBookingStatusOrder[idx + 1];
@@ -54,8 +75,17 @@ String generateBookingCode([Random? random]) {
 
 /// Normalizes a user-entered tracking code for lookup.
 String normalizeBookingCode(String raw) {
-  final compact = raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
-  return compact;
+  return raw.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+}
+
+/// Masks a private booking code (e.g. `SC-7K4M-9P2X` -> `SC-••••-9P2X`) for admin logs.
+String maskBookingCode(String code) {
+  final parts = code.split('-');
+  if (parts.length == 3) {
+    return '${parts[0]}-••••-${parts[2]}';
+  }
+  if (code.length <= 4) return '••••';
+  return '••••${code.substring(code.length - 4)}';
 }
 
 final RegExp _kNamePattern = RegExp(r"^[A-Za-z][A-Za-z\s'\-]{1,39}$");
@@ -79,26 +109,26 @@ CreateBookingRequest validateCreateRequest(
 
   if (firstName.length < 2 || firstName.length > 40) {
     throw BookingException(
-      message: 'Patient first name must be between 2 and 40 characters.',
+      message: 'First name must be between 2 and 40 characters.',
       errorCode: 'validation_error',
     );
   }
   if (!_kNamePattern.hasMatch(firstName)) {
     throw BookingException(
       message:
-          'Patient first name can only contain letters, spaces, hyphens, or apostrophes.',
+          'First name can only contain letters, spaces, hyphens, or apostrophes.',
       errorCode: 'validation_error',
     );
   }
   if (hospital.length < 3 || hospital.length > 100) {
     throw BookingException(
-      message: 'Hospital name must be between 3 and 100 characters.',
+      message: 'Location name must be between 3 and 100 characters.',
       errorCode: 'validation_error',
     );
   }
   if (helpNeeded.length < 3 || helpNeeded.length > 80) {
     throw BookingException(
-      message: 'Help needed must be between 3 and 80 characters.',
+      message: 'Assistance details must be between 3 and 80 characters.',
       errorCode: 'validation_error',
     );
   }
@@ -108,7 +138,6 @@ CreateBookingRequest validateCreateRequest(
       errorCode: 'validation_error',
     );
   }
-  // Allow 15 minutes in the past to tolerate clock skew and quick live demos.
   if (visitAtUtc.isBefore(now.subtract(const Duration(minutes: 15)))) {
     throw BookingException(
       message: 'Visit date and time cannot be in the past.',
@@ -128,29 +157,104 @@ CreateBookingRequest validateCreateRequest(
     visitAt: visitAtUtc,
     helpNeeded: helpNeeded,
     note: note,
+    category: request.category,
+    urgency: request.urgency,
   );
 }
 
-/// Validates and sanitizes a helper name.
+/// Validates and sanitizes a companion name.
 String validateHelperName(String raw) {
   final name = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
   if (name.length < 2 || name.length > 40) {
     throw BookingException(
-      message: 'Helper name must be between 2 and 40 characters.',
+      message: 'Companion name must be between 2 and 40 characters.',
       errorCode: 'validation_error',
     );
   }
   if (!_kNamePattern.hasMatch(name)) {
     throw BookingException(
       message:
-          'Helper name can only contain letters, spaces, hyphens, or apostrophes.',
+          'Companion name can only contain letters, spaces, hyphens, or apostrophes.',
       errorCode: 'validation_error',
     );
   }
   return name;
 }
 
-/// Projects a [Booking] into a privacy-safe [OpenBooking] for the Helper Dashboard.
+/// Validates a live care-log message.
+String validateUpdateMessage(String raw) {
+  final msg = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (msg.length < 2 || msg.length > 200) {
+    throw BookingException(
+      message: 'Update message must be between 2 and 200 characters.',
+      errorCode: 'validation_error',
+    );
+  }
+  return msg;
+}
+
+/// Validates a 1-5 star rating.
+int validateRating(int rating) {
+  if (rating < 1 || rating > 5) {
+    throw BookingException(
+      message: 'Rating must be between 1 and 5 stars.',
+      errorCode: 'validation_error',
+    );
+  }
+  return rating;
+}
+
+/// Validates ETA in minutes.
+int validateEtaMinutes(int minutes) {
+  if (minutes < 1 || minutes > 240) {
+    throw BookingException(
+      message: 'ETA must be between 1 and 240 minutes.',
+      errorCode: 'validation_error',
+    );
+  }
+  return minutes;
+}
+
+/// Validates companion registration fields.
+({String name, String city, String languages, String bio})
+validateCompanionProfile({
+  required String name,
+  required String city,
+  required String languages,
+  required String bio,
+}) {
+  final cleanName = validateHelperName(name);
+  final cleanCity = city.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final cleanLanguages = languages.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final cleanBio = bio.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  if (cleanCity.length < 2 || cleanCity.length > 60) {
+    throw BookingException(
+      message: 'City must be between 2 and 60 characters.',
+      errorCode: 'validation_error',
+    );
+  }
+  if (cleanLanguages.length < 2 || cleanLanguages.length > 80) {
+    throw BookingException(
+      message: 'Languages must be between 2 and 80 characters.',
+      errorCode: 'validation_error',
+    );
+  }
+  if (cleanBio.length < 10 || cleanBio.length > 240) {
+    throw BookingException(
+      message: 'Bio must be between 10 and 240 characters.',
+      errorCode: 'validation_error',
+    );
+  }
+  return (
+    name: cleanName,
+    city: cleanCity,
+    languages: cleanLanguages,
+    bio: cleanBio,
+  );
+}
+
+/// Projects a [Booking] into a privacy-safe [OpenBooking] for the Companion Portal.
 OpenBooking toOpenBooking(Booking booking) {
   final id = booking.id;
   if (id == null) {
@@ -158,6 +262,8 @@ OpenBooking toOpenBooking(Booking booking) {
   }
   return OpenBooking(
     id: id,
+    category: booking.category,
+    urgency: booking.urgency,
     hospital: booking.hospital,
     visitAt: booking.visitAt,
     helpNeeded: booking.helpNeeded,
@@ -173,18 +279,47 @@ HelperJob toHelperJob(Booking booking) {
   }
   return HelperJob(
     id: id,
+    category: booking.category,
+    urgency: booking.urgency,
     hospital: booking.hospital,
     visitAt: booking.visitAt,
     helpNeeded: booking.helpNeeded,
     status: booking.status,
     helperName: booking.helperName,
+    estimatedMinutes: booking.estimatedMinutes,
+    sosTriggered: booking.sosTriggered,
+    sosNote: booking.sosNote,
     createdAt: booking.createdAt,
     acceptedAt: booking.acceptedAt,
     reachedAt: booking.reachedAt,
     inQueueAt: booking.inQueueAt,
     withDoctorAt: booking.withDoctorAt,
     doneAt: booking.doneAt,
+    cancelledAt: booking.cancelledAt,
     updatedAt: booking.updatedAt,
   );
 }
 
+/// Projects a [Booking] into a masked [AdminBookingSummary].
+AdminBookingSummary toAdminSummary(Booking booking) {
+  final id = booking.id;
+  if (id == null) {
+    throw StateError('Booking must be persisted before converting to AdminBookingSummary');
+  }
+  return AdminBookingSummary(
+    id: id,
+    maskedCode: maskBookingCode(booking.code),
+    category: booking.category,
+    urgency: booking.urgency,
+    hospital: booking.hospital,
+    visitAt: booking.visitAt,
+    helpNeeded: booking.helpNeeded,
+    helperName: booking.helperName,
+    status: booking.status,
+    sosTriggered: booking.sosTriggered,
+    sosNote: booking.sosNote,
+    rating: booking.rating,
+    createdAt: booking.createdAt,
+    updatedAt: booking.updatedAt,
+  );
+}

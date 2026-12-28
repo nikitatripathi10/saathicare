@@ -1,0 +1,6 @@
+### Aggregate booking count for a single service category.
+class: CategoryStat
+fields:
+  category: ServiceCategory
+  count: int
+

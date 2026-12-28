@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
+import 'src/companions/companion_endpoint.dart';
 import 'src/generated/serverpod.dart';
 import 'src/web/routes/app_config_route.dart';
 
@@ -79,4 +80,14 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+
+  // Seed initial verified & pending companions once if the directory is empty.
+  final seedSession = await pod.createSession(enableLogging: false);
+  try {
+    await CompanionEndpoint.seedDefaultsIfEmpty(seedSession);
+  } catch (e) {
+    stderr.writeln('Companion seeding skipped: $e');
+  } finally {
+    await seedSession.close();
+  }
 }

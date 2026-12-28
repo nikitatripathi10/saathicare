@@ -2,87 +2,90 @@
 
 **Your parents don't have to go alone.**
 
-SaathiCare is a full-stack hospital companion booking and live visit-tracking platform designed for families living away from their elderly parents. Families can request a hospital companion, receive a private hard-to-guess tracking code, and follow every step of the hospital visit live — while the Companion Dashboard stays strictly privacy-shielded.
+SaathiCare is a full-stack **multi-category family companion care platform** built with **Flutter Web**, **Serverpod 4.2**, **PostgreSQL**, and **Serverpod Cloud**. Families living away from elderly parents can book trusted companions not only for hospital visits, but also for bank & government errands, medicine & grocery runs, airport/station escorts, home & tech help, and wellness check-ins — all tracked live across three dedicated portals.
 
 ## Live Demo
 - **Live Web App:** https://saathicare-nikita.serverpod.space/
 - **API Server:** https://saathicare-nikita.api.serverpod.space/
 - **GitHub Repository:** https://github.com/nikitatripathi10/saathicare
 
-## Problem
-Many adult children live in a different city from their parents. When a parent visits a hospital alone, families worry about two things:
-1. Ensuring someone attentive helps navigate registration, queues, diagnostics, and checkout.
-2. Knowing what is happening throughout the visit without constantly calling or waiting anxiously.
+## UI Design Inspiration
+The workspace shell, persistent desktop sidebar, mobile drawer, crisp hairline bento cards, KPI strip, animated bar charts, and quick-jump search dialog draw design inspiration from:
+- [ColorlibHQ/kite-flutter-admin-dashboard](https://github.com/ColorlibHQ/kite-flutter-admin-dashboard)
+- [abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard](https://github.com/abuanwar072/Flutter-Responsive-Admin-Panel-or-Dashboard)
 
-## Key Features
-- **Fast Companion Booking:** Families submit a visit request with patient first name, hospital, date/time, assistance needed, and an optional meeting note using quick-select chips and full validation.
-- **Private Tracking Code:** Generates an unambiguous `SC-XXXX-XXXX` code using `Random.secure()` (~1.1 trillion combinations) backed by a PostgreSQL unique index.
-- **Privacy Shield at the API Boundary:** Companion-facing endpoints (`listOpen`, `getHelperJob`, `accept`, `advance`) return `OpenBooking` / `HelperJob` DTOs — booking codes, patient first names, and family notes are stripped on the server.
-- **Strict Step-by-Step Progress:**
-  `Requested → Accepted → Reached → In queue → With doctor → Done`
-  Skipping steps, moving backwards, or advancing past `Done` is rejected server-side.
-- **Atomic Double-Accept Protection:** Conditional database updates (`WHERE id = ? AND status = 'requested'`) inside a transaction ensure two companions clicking **Accept** simultaneously can never double-claim a visit.
-- **Real-Time Live Updates + Fallback:** Uses Serverpod WebSocket streaming (`MessageCentral`) for instant push updates, automatically falling back to 5-second auto-refresh if a stream disconnects.
-- **Polished Responsive UI & Motion:** Calm teal, crisp white, and soft coral design built for phones and laptops, with an animated live-tracking hero preview, trust metrics strip, hover-lift service cards, elastic checkmark feedback, animated progress bars, and pulsing active timeline indicators.
+## What's Inside (6 Categories × 3 Portals)
+
+### 6 Everyday Care Categories
+- **Hospital Visit** — OPD registration, queues, wheelchair support, and lab guidance
+- **Bank & Errands** — Passbook updates, pension KYC, forms, and branch queues
+- **Medicine & Groceries** — Prescription pickup, monthly essentials, and doorstep drop
+- **Airport & Station** — Terminal meetups, luggage help, and gate escorts
+- **Home & Tech Help** — Smartphones, video calls, Wi-Fi help, and online bills
+- **Wellness Check-in** — Friendly home visits, evening walks, and routine checks
+
+Every category adapts its form suggestions, accent colors, icon badges, and **6-step milestone labels** automatically!
+
+### Dedicated Role Portals
+1. **Family Portal**
+   - **Overview** — Bento hero, cycling live-tracker preview card, KPI tiles, service grid, and quick-jump search (`SC-XXXX-XXXX` or portal jump).
+   - **Book Companion** — Category selector, Standard vs **Priority** urgency, quick-select location & assistance chips, date/time pickers, and private note.
+   - **Booking Confirmed** — Elastic animated checkmark, unique `SC-XXXX-XXXX` tracking code (`Random.secure()` + PostgreSQL unique index), morphing **Copy code → Copied!** button.
+   - **Live Visit Tracker** — WebSocket live stream (+ 5s auto-refresh fallback), animated progress bar, category-aware 6-step timeline with timestamps, live **ETA badge**, shared **Care Log feed + Family check-in messages**, **SOS Emergency Alert**, **Cancel Visit**, and **1–5 Star Rating & Review** after completion.
+   - **Care Network** — Browse verified companions (ratings, cities, languages, completed visits) and submit a **Become a Companion** application.
+2. **Companion Desk (Privacy-Shielded)**
+   - Category filter chips with **Priority-first sorting**.
+   - Strict API-layer privacy shield: `OpenBooking` and `HelperJob` never contain booking codes, first names, or private notes.
+   - Atomic compare-and-swap accept (blocks double-accepting), strict forward-only step updates, **quick ETA chips (10–45 min)**, live **Care Log composer**, and **SOS Alert visibility**.
+3. **Operations Admin Console**
+   - Live streaming **KPI bento grid** (Total, Active, Completed, Avg Rating, Verified & Pending Companions).
+   - Active **SOS Alerts panel** with one-click **Resolve**.
+   - Animated **Visits by Category bar chart**.
+   - **Masked All-Visits Monitor** (`SC-••••-XXXX`) with status filters & cancel action.
+   - **Companion Verification Queue** — Approve or Revoke companion profiles live in PostgreSQL.
 
 ## Tech Stack
 - **Frontend:** Flutter Web 3.50 (Dart 3.14, Material 3, `google_fonts` Plus Jakarta Sans)
-- **Backend:** Serverpod 4.2 (typed endpoints, `.spy.yaml` models & exceptions, `MessageCentral` streaming, built-in `FlutterRoute` static web hosting)
-- **Database:** PostgreSQL (embedded PostgreSQL locally; managed PostgreSQL on Serverpod Cloud)
+- **Backend:** Serverpod 4.2 (typed `.spy.yaml` models/exceptions, `BookingEndpoint`, `CompanionEndpoint`, `AdminEndpoint`, `MessageCentral` multi-channel streaming, `FlutterRoute` static hosting)
+- **Database:** PostgreSQL (`booking`, `visit_update`, and `companion` tables with additive migrations)
 - **Cloud Hosting:** Serverpod Cloud (`scloud`)
-- **Testing:** `serverpod_test` integration tests + Dart unit tests + Flutter widget test
+- **Testing:** `serverpod_test` integration tests + unit tests + responsive Flutter widget test
 
 ## Architecture
 ```
-Browser (Phone / Laptop)
-   │
-   ├── Flutter Web App (served by Serverpod FlutterRoute at /)
-   │      ├── Home (Animated live preview, trust stats, services, 3-step flow)
-   │      ├── Booking Form (Validation + quick-select chips)
-   │      ├── Booking Confirmed (Elastic checkmark + copy private code)
-   │      ├── Live Visit Tracker (Progress bar, animated timeline, stream + 5s fallback)
-   │      └── Companion Dashboard (Privacy-shielded dispatch & step updates)
-   │
-   ▼  Typed Dart RPC + WebSocket Stream
-Serverpod 4.2 Server (BookingEndpoint)
-   ├── Input validation & Random.secure() code generator
-   ├── Atomic compare-and-swap accept & strict forward-only advance
-   ├── Privacy-safe DTO projections (OpenBooking / HelperJob)
-   └── MessageCentral live broadcast channels
-   │
-   ▼
-PostgreSQL (`booking` table + unique code index + status/visit index)
+Browser (Phone / Laptop) — Persistent Sidebar + Mobile Drawer
+   ├── Family Portal (Overview • Book • Confirmed • Live Tracker • Care Network)
+   ├── Companion Desk (Privacy-shielded open jobs • Active visit • ETA • Care Log)
+   └── Admin Console (Live KPIs • SOS Monitor • Category Chart • Approvals • Masked Visits)
+             │
+             ▼  Typed Dart RPC + Multi-Channel WebSocket Streams
+Serverpod 4.2 Server
+   ├── BookingEndpoint    (validate, unique code, atomic accept/advance, ETA, Care Log, SOS, ratings, cancel)
+   ├── CompanionEndpoint  (verified directory, applications, admin verify/revoke, startup seeding)
+   └── AdminEndpoint      (live KPI snapshot, category breakdown, masked summaries, watchOverview stream)
+             │
+             ▼
+PostgreSQL (booking • visit_update • companion)
 ```
 
 ## Run Locally
-Prerequisites: Flutter 3.44+ (web enabled), Dart 3.12+, `serverpod_cli` 4.2+.
-
 ```bash
 # 1. Server directory
 cd saathicare_server
 
-# 2. Run backend unit & integration tests (13 tests)
+# 2. Run automated backend tests (14 tests)
 dart test
 
 # 3. Build Flutter Web into saathicare_server/web/app
 serverpod run flutter_build
 
-# 4. Run locally (embedded PostgreSQL starts automatically)
+# 4. Run locally with migrations (embedded PostgreSQL starts automatically)
 dart run bin/main.dart --apply-migrations
-```
-
-Open `http://localhost:8082` in two browser windows to test Family booking/tracking alongside the Companion Dashboard.
-
-## Run Flutter Checks
-```bash
-cd saathicare_flutter
-flutter analyze
-flutter test
 ```
 
 ## Security
 - `config/passwords.yaml`, `.env*`, keys, `.scloud/`, and `.serverpod/` are excluded in `.gitignore` and `.scloudignore`.
 - No secrets are committed to this repository.
 
-## Project Walkthrough
-See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for a plain-English explanation of how the app works and answers to common technical questions.
+## Plain-English Project Guide
+See [PROJECT_GUIDE.md](./PROJECT_GUIDE.md) for a beginner-friendly walkthrough and top judge Q&As.

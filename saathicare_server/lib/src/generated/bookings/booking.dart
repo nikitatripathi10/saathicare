@@ -13,22 +13,36 @@
 import 'dart:async' as _ida;
 import 'package:serverpod/serverpod.dart' as _is;
 import '../bookings/booking_status.dart' as _ilk1qg37;
+import '../bookings/booking_urgency.dart' as _iidvlm3h;
+import '../bookings/service_category.dart' as _igbgqk6q;
 
-/// A full hospital companion booking record stored in PostgreSQL.
-/// Only returned to the family (via create or getByCode / watchBooking).
-/// Never returned directly by helper-facing endpoints.
+/// A full SaathiCare companion booking record stored in PostgreSQL.
+/// Only returned to the family (via create, getByCode, watchBooking).
+/// Never returned directly by companion-facing endpoints.
 abstract class Booking
     implements _is.TableRow<int?>, _is.ProtocolSerialization {
   Booking._({
     this.id,
     required this.code,
     required this.patientFirstName,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required this.hospital,
     required this.visitAt,
     required this.helpNeeded,
     this.note,
     this.helperName,
+    this.estimatedMinutes,
     _ilk1qg37.BookingStatus? status,
+    this.rating,
+    this.reviewComment,
+    this.ratedAt,
+    this.cancelledAt,
+    this.cancelReason,
+    bool? sosTriggered,
+    this.sosNote,
+    this.sosTriggeredAt,
+    this.sosResolvedAt,
     required this.createdAt,
     this.acceptedAt,
     this.reachedAt,
@@ -36,18 +50,33 @@ abstract class Booking
     this.withDoctorAt,
     this.doneAt,
     required this.updatedAt,
-  }) : status = status ?? _ilk1qg37.BookingStatus.requested;
+  }) : category = category ?? _igbgqk6q.ServiceCategory.hospital,
+       urgency = urgency ?? _iidvlm3h.BookingUrgency.standard,
+       status = status ?? _ilk1qg37.BookingStatus.requested,
+       sosTriggered = sosTriggered ?? false;
 
   factory Booking({
     int? id,
     required String code,
     required String patientFirstName,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required String hospital,
     required DateTime visitAt,
     required String helpNeeded,
     String? note,
     String? helperName,
+    int? estimatedMinutes,
     _ilk1qg37.BookingStatus? status,
+    int? rating,
+    String? reviewComment,
+    DateTime? ratedAt,
+    DateTime? cancelledAt,
+    String? cancelReason,
+    bool? sosTriggered,
+    String? sosNote,
+    DateTime? sosTriggeredAt,
+    DateTime? sosResolvedAt,
     required DateTime createdAt,
     DateTime? acceptedAt,
     DateTime? reachedAt,
@@ -62,15 +91,51 @@ abstract class Booking
       id: jsonSerialization['id'] as int?,
       code: jsonSerialization['code'] as String,
       patientFirstName: jsonSerialization['patientFirstName'] as String,
+      category: jsonSerialization['category'] == null
+          ? null
+          : _igbgqk6q.ServiceCategory.fromJson(
+              (jsonSerialization['category'] as String),
+            ),
+      urgency: jsonSerialization['urgency'] == null
+          ? null
+          : _iidvlm3h.BookingUrgency.fromJson(
+              (jsonSerialization['urgency'] as String),
+            ),
       hospital: jsonSerialization['hospital'] as String,
       visitAt: _is.DateTimeJsonExtension.fromJson(jsonSerialization['visitAt']),
       helpNeeded: jsonSerialization['helpNeeded'] as String,
       note: jsonSerialization['note'] as String?,
       helperName: jsonSerialization['helperName'] as String?,
+      estimatedMinutes: jsonSerialization['estimatedMinutes'] as int?,
       status: jsonSerialization['status'] == null
           ? null
           : _ilk1qg37.BookingStatus.fromJson(
               (jsonSerialization['status'] as String),
+            ),
+      rating: jsonSerialization['rating'] as int?,
+      reviewComment: jsonSerialization['reviewComment'] as String?,
+      ratedAt: jsonSerialization['ratedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(jsonSerialization['ratedAt']),
+      cancelledAt: jsonSerialization['cancelledAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['cancelledAt'],
+            ),
+      cancelReason: jsonSerialization['cancelReason'] as String?,
+      sosTriggered: jsonSerialization['sosTriggered'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['sosTriggered']),
+      sosNote: jsonSerialization['sosNote'] as String?,
+      sosTriggeredAt: jsonSerialization['sosTriggeredAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['sosTriggeredAt'],
+            ),
+      sosResolvedAt: jsonSerialization['sosResolvedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['sosResolvedAt'],
             ),
       createdAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
@@ -108,26 +173,56 @@ abstract class Booking
   /// Hard-to-guess unique tracking code shown only to the family (e.g. SC-7K4M-9P2X).
   String code;
 
-  /// Patient's first name only (prototype — dummy data only).
+  /// Care recipient's first name only.
   String patientFirstName;
 
-  /// Hospital name where accompaniment is needed.
+  /// Service category (hospital, bank, groceries, travel, techHelp, checkin).
+  _igbgqk6q.ServiceCategory category;
+
+  /// Urgency level (standard or priority).
+  _iidvlm3h.BookingUrgency urgency;
+
+  /// Destination or location name (hospital, bank, store, airport, or home area).
   String hospital;
 
-  /// Scheduled date and time for the hospital visit (stored in UTC).
+  /// Scheduled date and time for the visit (stored in UTC).
   DateTime visitAt;
 
-  /// Type of assistance requested (e.g. Wheelchair assistance, OPD queue guide).
+  /// Type of assistance requested.
   String helpNeeded;
 
-  /// Optional short non-medical note (e.g. meeting gate or landmark).
+  /// Optional short note (e.g. meeting gate or landmark).
   String? note;
 
-  /// Name of the helper who accepted this booking.
+  /// Name of the companion who accepted this booking.
   String? helperName;
+
+  /// Optional live ETA in minutes shared by the companion.
+  int? estimatedMinutes;
 
   /// Current lifecycle status.
   _ilk1qg37.BookingStatus status;
+
+  /// Optional family rating (1-5) and review after completion.
+  int? rating;
+
+  String? reviewComment;
+
+  DateTime? ratedAt;
+
+  /// Cancellation metadata.
+  DateTime? cancelledAt;
+
+  String? cancelReason;
+
+  /// Emergency SOS alert state.
+  bool sosTriggered;
+
+  String? sosNote;
+
+  DateTime? sosTriggeredAt;
+
+  DateTime? sosResolvedAt;
 
   /// Timestamps recorded for each lifecycle step.
   DateTime createdAt;
@@ -154,12 +249,24 @@ abstract class Booking
     int? id,
     String? code,
     String? patientFirstName,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     String? hospital,
     DateTime? visitAt,
     String? helpNeeded,
     String? note,
     String? helperName,
+    int? estimatedMinutes,
     _ilk1qg37.BookingStatus? status,
+    int? rating,
+    String? reviewComment,
+    DateTime? ratedAt = const _is.$UndefinedDateTime(),
+    DateTime? cancelledAt = const _is.$UndefinedDateTime(),
+    String? cancelReason,
+    bool? sosTriggered,
+    String? sosNote,
+    DateTime? sosTriggeredAt = const _is.$UndefinedDateTime(),
+    DateTime? sosResolvedAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? acceptedAt = const _is.$UndefinedDateTime(),
     DateTime? reachedAt = const _is.$UndefinedDateTime(),
@@ -175,12 +282,24 @@ abstract class Booking
       if (id != null) 'id': id,
       'code': code,
       'patientFirstName': patientFirstName,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
       'hospital': hospital,
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
       if (note != null) 'note': note,
       if (helperName != null) 'helperName': helperName,
+      if (estimatedMinutes != null) 'estimatedMinutes': estimatedMinutes,
       'status': status.toJson(),
+      if (rating != null) 'rating': rating,
+      if (reviewComment != null) 'reviewComment': reviewComment,
+      if (ratedAt != null) 'ratedAt': ratedAt?.toJson(),
+      if (cancelledAt != null) 'cancelledAt': cancelledAt?.toJson(),
+      if (cancelReason != null) 'cancelReason': cancelReason,
+      'sosTriggered': sosTriggered,
+      if (sosNote != null) 'sosNote': sosNote,
+      if (sosTriggeredAt != null) 'sosTriggeredAt': sosTriggeredAt?.toJson(),
+      if (sosResolvedAt != null) 'sosResolvedAt': sosResolvedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (acceptedAt != null) 'acceptedAt': acceptedAt?.toJson(),
       if (reachedAt != null) 'reachedAt': reachedAt?.toJson(),
@@ -198,12 +317,24 @@ abstract class Booking
       if (id != null) 'id': id,
       'code': code,
       'patientFirstName': patientFirstName,
+      'category': category.toJson(),
+      'urgency': urgency.toJson(),
       'hospital': hospital,
       'visitAt': visitAt.toJson(),
       'helpNeeded': helpNeeded,
       if (note != null) 'note': note,
       if (helperName != null) 'helperName': helperName,
+      if (estimatedMinutes != null) 'estimatedMinutes': estimatedMinutes,
       'status': status.toJson(),
+      if (rating != null) 'rating': rating,
+      if (reviewComment != null) 'reviewComment': reviewComment,
+      if (ratedAt != null) 'ratedAt': ratedAt?.toJson(),
+      if (cancelledAt != null) 'cancelledAt': cancelledAt?.toJson(),
+      if (cancelReason != null) 'cancelReason': cancelReason,
+      'sosTriggered': sosTriggered,
+      if (sosNote != null) 'sosNote': sosNote,
+      if (sosTriggeredAt != null) 'sosTriggeredAt': sosTriggeredAt?.toJson(),
+      if (sosResolvedAt != null) 'sosResolvedAt': sosResolvedAt?.toJson(),
       'createdAt': createdAt.toJson(),
       if (acceptedAt != null) 'acceptedAt': acceptedAt?.toJson(),
       if (reachedAt != null) 'reachedAt': reachedAt?.toJson(),
@@ -249,12 +380,24 @@ class _BookingImpl extends Booking {
     int? id,
     required String code,
     required String patientFirstName,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     required String hospital,
     required DateTime visitAt,
     required String helpNeeded,
     String? note,
     String? helperName,
+    int? estimatedMinutes,
     _ilk1qg37.BookingStatus? status,
+    int? rating,
+    String? reviewComment,
+    DateTime? ratedAt,
+    DateTime? cancelledAt,
+    String? cancelReason,
+    bool? sosTriggered,
+    String? sosNote,
+    DateTime? sosTriggeredAt,
+    DateTime? sosResolvedAt,
     required DateTime createdAt,
     DateTime? acceptedAt,
     DateTime? reachedAt,
@@ -266,12 +409,24 @@ class _BookingImpl extends Booking {
          id: id,
          code: code,
          patientFirstName: patientFirstName,
+         category: category,
+         urgency: urgency,
          hospital: hospital,
          visitAt: visitAt,
          helpNeeded: helpNeeded,
          note: note,
          helperName: helperName,
+         estimatedMinutes: estimatedMinutes,
          status: status,
+         rating: rating,
+         reviewComment: reviewComment,
+         ratedAt: ratedAt,
+         cancelledAt: cancelledAt,
+         cancelReason: cancelReason,
+         sosTriggered: sosTriggered,
+         sosNote: sosNote,
+         sosTriggeredAt: sosTriggeredAt,
+         sosResolvedAt: sosResolvedAt,
          createdAt: createdAt,
          acceptedAt: acceptedAt,
          reachedAt: reachedAt,
@@ -289,12 +444,24 @@ class _BookingImpl extends Booking {
     Object? id = _Undefined,
     String? code,
     String? patientFirstName,
+    _igbgqk6q.ServiceCategory? category,
+    _iidvlm3h.BookingUrgency? urgency,
     String? hospital,
     DateTime? visitAt,
     String? helpNeeded,
     Object? note = _Undefined,
     Object? helperName = _Undefined,
+    Object? estimatedMinutes = _Undefined,
     _ilk1qg37.BookingStatus? status,
+    Object? rating = _Undefined,
+    Object? reviewComment = _Undefined,
+    DateTime? ratedAt = const _is.$UndefinedDateTime(),
+    DateTime? cancelledAt = const _is.$UndefinedDateTime(),
+    Object? cancelReason = _Undefined,
+    bool? sosTriggered,
+    Object? sosNote = _Undefined,
+    DateTime? sosTriggeredAt = const _is.$UndefinedDateTime(),
+    DateTime? sosResolvedAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? acceptedAt = const _is.$UndefinedDateTime(),
     DateTime? reachedAt = const _is.$UndefinedDateTime(),
@@ -307,12 +474,34 @@ class _BookingImpl extends Booking {
       id: id is int? ? id : this.id,
       code: code ?? this.code,
       patientFirstName: patientFirstName ?? this.patientFirstName,
+      category: category ?? this.category,
+      urgency: urgency ?? this.urgency,
       hospital: hospital ?? this.hospital,
       visitAt: visitAt ?? this.visitAt,
       helpNeeded: helpNeeded ?? this.helpNeeded,
       note: note is String? ? note : this.note,
       helperName: helperName is String? ? helperName : this.helperName,
+      estimatedMinutes: estimatedMinutes is int?
+          ? estimatedMinutes
+          : this.estimatedMinutes,
       status: status ?? this.status,
+      rating: rating is int? ? rating : this.rating,
+      reviewComment: reviewComment is String?
+          ? reviewComment
+          : this.reviewComment,
+      ratedAt: ratedAt is _is.UndefinedSentinel ? this.ratedAt : ratedAt,
+      cancelledAt: cancelledAt is _is.UndefinedSentinel
+          ? this.cancelledAt
+          : cancelledAt,
+      cancelReason: cancelReason is String? ? cancelReason : this.cancelReason,
+      sosTriggered: sosTriggered ?? this.sosTriggered,
+      sosNote: sosNote is String? ? sosNote : this.sosNote,
+      sosTriggeredAt: sosTriggeredAt is _is.UndefinedSentinel
+          ? this.sosTriggeredAt
+          : sosTriggeredAt,
+      sosResolvedAt: sosResolvedAt is _is.UndefinedSentinel
+          ? this.sosResolvedAt
+          : sosResolvedAt,
       createdAt: createdAt ?? this.createdAt,
       acceptedAt: acceptedAt is _is.UndefinedSentinel
           ? this.acceptedAt
@@ -346,6 +535,19 @@ class BookingUpdateTable extends _is.UpdateTable<BookingTable> {
         value,
       );
 
+  _is.ColumnValue<_igbgqk6q.ServiceCategory, _igbgqk6q.ServiceCategory>
+  category(_igbgqk6q.ServiceCategory value) => _is.ColumnValue(
+    table.category,
+    value,
+  );
+
+  _is.ColumnValue<_iidvlm3h.BookingUrgency, _iidvlm3h.BookingUrgency> urgency(
+    _iidvlm3h.BookingUrgency value,
+  ) => _is.ColumnValue(
+    table.urgency,
+    value,
+  );
+
   _is.ColumnValue<String, String> hospital(String value) => _is.ColumnValue(
     table.hospital,
     value,
@@ -372,12 +574,68 @@ class BookingUpdateTable extends _is.UpdateTable<BookingTable> {
     value,
   );
 
+  _is.ColumnValue<int, int> estimatedMinutes(int? value) => _is.ColumnValue(
+    table.estimatedMinutes,
+    value,
+  );
+
   _is.ColumnValue<_ilk1qg37.BookingStatus, _ilk1qg37.BookingStatus> status(
     _ilk1qg37.BookingStatus value,
   ) => _is.ColumnValue(
     table.status,
     value,
   );
+
+  _is.ColumnValue<int, int> rating(int? value) => _is.ColumnValue(
+    table.rating,
+    value,
+  );
+
+  _is.ColumnValue<String, String> reviewComment(String? value) =>
+      _is.ColumnValue(
+        table.reviewComment,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> ratedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.ratedAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> cancelledAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.cancelledAt,
+        value,
+      );
+
+  _is.ColumnValue<String, String> cancelReason(String? value) =>
+      _is.ColumnValue(
+        table.cancelReason,
+        value,
+      );
+
+  _is.ColumnValue<bool, bool> sosTriggered(bool value) => _is.ColumnValue(
+    table.sosTriggered,
+    value,
+  );
+
+  _is.ColumnValue<String, String> sosNote(String? value) => _is.ColumnValue(
+    table.sosNote,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> sosTriggeredAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.sosTriggeredAt,
+        value,
+      );
+
+  _is.ColumnValue<DateTime, DateTime> sosResolvedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.sosResolvedAt,
+        value,
+      );
 
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
@@ -433,6 +691,18 @@ class BookingTable extends _is.Table<int?> {
       'patientFirstName',
       this,
     );
+    category = _is.ColumnEnum(
+      'category',
+      this,
+      _is.EnumSerialization.byName,
+      hasDefault: true,
+    );
+    urgency = _is.ColumnEnum(
+      'urgency',
+      this,
+      _is.EnumSerialization.byName,
+      hasDefault: true,
+    );
     hospital = _is.ColumnString(
       'hospital',
       this,
@@ -453,11 +723,52 @@ class BookingTable extends _is.Table<int?> {
       'helperName',
       this,
     );
+    estimatedMinutes = _is.ColumnInt(
+      'estimatedMinutes',
+      this,
+    );
     status = _is.ColumnEnum(
       'status',
       this,
       _is.EnumSerialization.byName,
       hasDefault: true,
+    );
+    rating = _is.ColumnInt(
+      'rating',
+      this,
+    );
+    reviewComment = _is.ColumnString(
+      'reviewComment',
+      this,
+    );
+    ratedAt = _is.ColumnDateTime(
+      'ratedAt',
+      this,
+    );
+    cancelledAt = _is.ColumnDateTime(
+      'cancelledAt',
+      this,
+    );
+    cancelReason = _is.ColumnString(
+      'cancelReason',
+      this,
+    );
+    sosTriggered = _is.ColumnBool(
+      'sosTriggered',
+      this,
+      hasDefault: true,
+    );
+    sosNote = _is.ColumnString(
+      'sosNote',
+      this,
+    );
+    sosTriggeredAt = _is.ColumnDateTime(
+      'sosTriggeredAt',
+      this,
+    );
+    sosResolvedAt = _is.ColumnDateTime(
+      'sosResolvedAt',
+      this,
     );
     createdAt = _is.ColumnDateTime(
       'createdAt',
@@ -494,26 +805,56 @@ class BookingTable extends _is.Table<int?> {
   /// Hard-to-guess unique tracking code shown only to the family (e.g. SC-7K4M-9P2X).
   late final _is.ColumnString code;
 
-  /// Patient's first name only (prototype — dummy data only).
+  /// Care recipient's first name only.
   late final _is.ColumnString patientFirstName;
 
-  /// Hospital name where accompaniment is needed.
+  /// Service category (hospital, bank, groceries, travel, techHelp, checkin).
+  late final _is.ColumnEnum<_igbgqk6q.ServiceCategory> category;
+
+  /// Urgency level (standard or priority).
+  late final _is.ColumnEnum<_iidvlm3h.BookingUrgency> urgency;
+
+  /// Destination or location name (hospital, bank, store, airport, or home area).
   late final _is.ColumnString hospital;
 
-  /// Scheduled date and time for the hospital visit (stored in UTC).
+  /// Scheduled date and time for the visit (stored in UTC).
   late final _is.ColumnDateTime visitAt;
 
-  /// Type of assistance requested (e.g. Wheelchair assistance, OPD queue guide).
+  /// Type of assistance requested.
   late final _is.ColumnString helpNeeded;
 
-  /// Optional short non-medical note (e.g. meeting gate or landmark).
+  /// Optional short note (e.g. meeting gate or landmark).
   late final _is.ColumnString note;
 
-  /// Name of the helper who accepted this booking.
+  /// Name of the companion who accepted this booking.
   late final _is.ColumnString helperName;
+
+  /// Optional live ETA in minutes shared by the companion.
+  late final _is.ColumnInt estimatedMinutes;
 
   /// Current lifecycle status.
   late final _is.ColumnEnum<_ilk1qg37.BookingStatus> status;
+
+  /// Optional family rating (1-5) and review after completion.
+  late final _is.ColumnInt rating;
+
+  late final _is.ColumnString reviewComment;
+
+  late final _is.ColumnDateTime ratedAt;
+
+  /// Cancellation metadata.
+  late final _is.ColumnDateTime cancelledAt;
+
+  late final _is.ColumnString cancelReason;
+
+  /// Emergency SOS alert state.
+  late final _is.ColumnBool sosTriggered;
+
+  late final _is.ColumnString sosNote;
+
+  late final _is.ColumnDateTime sosTriggeredAt;
+
+  late final _is.ColumnDateTime sosResolvedAt;
 
   /// Timestamps recorded for each lifecycle step.
   late final _is.ColumnDateTime createdAt;
@@ -535,12 +876,24 @@ class BookingTable extends _is.Table<int?> {
     id,
     code,
     patientFirstName,
+    category,
+    urgency,
     hospital,
     visitAt,
     helpNeeded,
     note,
     helperName,
+    estimatedMinutes,
     status,
+    rating,
+    reviewComment,
+    ratedAt,
+    cancelledAt,
+    cancelReason,
+    sosTriggered,
+    sosNote,
+    sosTriggeredAt,
+    sosResolvedAt,
     createdAt,
     acceptedAt,
     reachedAt,

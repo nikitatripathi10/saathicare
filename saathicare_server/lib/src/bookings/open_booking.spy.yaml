@@ -1,10 +1,11 @@
-### Privacy-safe projection of an open booking shown on the Helper Dashboard.
-### Intentionally omits booking code, patient first name, and note at the API boundary.
+### Privacy-safe projection of an open booking shown on the Companion Dashboard.
+### Intentionally omits booking code, care recipient name, and family note at the API boundary.
 class: OpenBooking
 fields:
   id: int
+  category: ServiceCategory, default=hospital
+  urgency: BookingUrgency, default=standard
   hospital: String
   visitAt: DateTime
   helpNeeded: String
   status: BookingStatus
-

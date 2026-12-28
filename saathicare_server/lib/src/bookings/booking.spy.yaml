@@ -1,25 +1,43 @@
-### A full hospital companion booking record stored in PostgreSQL.
-### Only returned to the family (via create or getByCode / watchBooking).
-### Never returned directly by helper-facing endpoints.
+### A full SaathiCare companion booking record stored in PostgreSQL.
+### Only returned to the family (via create, getByCode, watchBooking).
+### Never returned directly by companion-facing endpoints.
 class: Booking
 table: booking
 fields:
   ### Hard-to-guess unique tracking code shown only to the family (e.g. SC-7K4M-9P2X).
   code: String, unique
-  ### Patient's first name only (prototype — dummy data only).
+  ### Care recipient's first name only.
   patientFirstName: String
-  ### Hospital name where accompaniment is needed.
+  ### Service category (hospital, bank, groceries, travel, techHelp, checkin).
+  category: ServiceCategory, default=hospital
+  ### Urgency level (standard or priority).
+  urgency: BookingUrgency, default=standard
+  ### Destination or location name (hospital, bank, store, airport, or home area).
   hospital: String
-  ### Scheduled date and time for the hospital visit (stored in UTC).
+  ### Scheduled date and time for the visit (stored in UTC).
   visitAt: DateTime
-  ### Type of assistance requested (e.g. Wheelchair assistance, OPD queue guide).
+  ### Type of assistance requested.
   helpNeeded: String
-  ### Optional short non-medical note (e.g. meeting gate or landmark).
+  ### Optional short note (e.g. meeting gate or landmark).
   note: String?
-  ### Name of the helper who accepted this booking.
+  ### Name of the companion who accepted this booking.
   helperName: String?
+  ### Optional live ETA in minutes shared by the companion.
+  estimatedMinutes: int?
   ### Current lifecycle status.
   status: BookingStatus, default=requested
+  ### Optional family rating (1-5) and review after completion.
+  rating: int?
+  reviewComment: String?
+  ratedAt: DateTime?
+  ### Cancellation metadata.
+  cancelledAt: DateTime?
+  cancelReason: String?
+  ### Emergency SOS alert state.
+  sosTriggered: bool, default=false
+  sosNote: String?
+  sosTriggeredAt: DateTime?
+  sosResolvedAt: DateTime?
   ### Timestamps recorded for each lifecycle step.
   createdAt: DateTime
   acceptedAt: DateTime?
@@ -31,4 +49,5 @@ fields:
 indexes:
   booking_status_visit_idx:
     fields: status, visitAt
-
+  booking_category_status_idx:
+    fields: category, status

@@ -1,0 +1,6 @@
+### Booking priority level chosen by families.
+enum: BookingUrgency
+values:
+  - standard
+  - priority
+

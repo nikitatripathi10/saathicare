@@ -1,0 +1,19 @@
+### Masked booking row shown inside the Operations Admin Console.
+### Masks the private tracking code so sensitive details stay protected.
+class: AdminBookingSummary
+fields:
+  id: int
+  maskedCode: String
+  category: ServiceCategory
+  urgency: BookingUrgency
+  hospital: String
+  visitAt: DateTime
+  helpNeeded: String
+  helperName: String?
+  status: BookingStatus
+  sosTriggered: bool
+  sosNote: String?
+  rating: int?
+  createdAt: DateTime
+  updatedAt: DateTime
+

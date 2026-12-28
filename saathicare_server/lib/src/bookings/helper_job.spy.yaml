@@ -1,18 +1,23 @@
-### Privacy-safe projection returned to a helper after accepting or advancing a visit.
-### Intentionally omits booking code, patient first name, and note.
+### Privacy-safe projection returned to a companion after accepting or advancing a visit.
+### Intentionally omits booking code, care recipient name, and family note.
 class: HelperJob
 fields:
   id: int
+  category: ServiceCategory, default=hospital
+  urgency: BookingUrgency, default=standard
   hospital: String
   visitAt: DateTime
   helpNeeded: String
   status: BookingStatus
   helperName: String?
+  estimatedMinutes: int?
+  sosTriggered: bool, default=false
+  sosNote: String?
   createdAt: DateTime
   acceptedAt: DateTime?
   reachedAt: DateTime?
   inQueueAt: DateTime?
   withDoctorAt: DateTime?
   doneAt: DateTime?
+  cancelledAt: DateTime?
   updatedAt: DateTime
-

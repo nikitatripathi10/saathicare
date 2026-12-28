@@ -12,16 +12,18 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
-/// Ordered lifecycle statuses for a SaathiCare hospital companion booking.
-/// Transitions are strictly forward-only with no skipping allowed:
+/// Ordered lifecycle statuses for a SaathiCare companion booking.
+/// Active transitions are strictly forward-only with no skipping allowed:
 /// requested -> accepted -> reached -> inQueue -> withDoctor -> done
+/// A visit may also transition to cancelled before completion.
 enum BookingStatus implements _isc.SerializableModel {
   requested,
   accepted,
   reached,
   inQueue,
   withDoctor,
-  done;
+  done,
+  cancelled;
 
   static BookingStatus fromJson(String name) {
     switch (name) {
@@ -37,6 +39,8 @@ enum BookingStatus implements _isc.SerializableModel {
         return BookingStatus.withDoctor;
       case 'done':
         return BookingStatus.done;
+      case 'cancelled':
+        return BookingStatus.cancelled;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "BookingStatus"',
